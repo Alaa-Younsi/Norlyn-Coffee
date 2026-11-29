@@ -312,7 +312,7 @@ function CostsTab({ costOf }: { costOf: (productId: string) => number }) {
         key: `${mix.id}-${size.n}`,
         name: `${pickLang(lang, mix.name_fr, mix.name_ar ?? mix.name_fr, mix.name_en)} — ${size.n}`,
         price: size.price,
-        cost: ((lo + hi) / 2) * size.n,
+        cost: lo * size.n,
         range: [lo * size.n, hi * size.n],
       });
     }
@@ -392,24 +392,37 @@ function CostsTab({ costOf }: { costOf: (productId: string) => number }) {
               </thead>
               <tbody>
                 {offerRows.map((row) => {
-                  const profit = row.price - row.cost;
-                  const margin = row.price > 0 ? profit / row.price : 0;
+                  // a mix's cost depends on the capsules chosen: show the
+                  // real span (most expensive mix → cheapest), never a guess
+                  const [costLo, costHi] = row.range ?? [row.cost, row.cost];
+                  const spread = costLo !== costHi;
+                  const profitLo = row.price - costHi;
+                  const profitHi = row.price - costLo;
+                  const pct = (v: number) => (row.price > 0 ? `${((v / row.price) * 100).toFixed(0)} %` : "—");
                   return (
                     <tr key={row.key} className="border-b border-line/60 last:border-0">
                       <td className="px-4 py-2.5">{row.name}</td>
                       <td className="px-4 py-2.5 text-end"><Price value={row.price} /></td>
                       <td className="px-4 py-2.5 text-end">
-                        {row.range && row.range[0] !== row.range[1] ? (
+                        {spread ? (
                           <span dir="ltr" className="tabular-nums">
-                            <Price value={row.range[0]} /> – <Price value={row.range[1]} />
+                            <Price value={costLo} /> – <Price value={costHi} />
                           </span>
                         ) : (
-                          <Price value={row.cost} />
+                          <Price value={costLo} />
                         )}
                       </td>
-                      <td className={cn("px-4 py-2.5 text-end font-semibold", profit < 0 && "text-red-400")}><Price value={profit} /></td>
-                      <td className={cn("px-4 py-2.5 text-end tabular-nums", margin < 0 && "text-red-400")} dir="ltr">
-                        {(margin * 100).toFixed(0)} %
+                      <td className={cn("px-4 py-2.5 text-end font-semibold", profitLo < 0 && "text-red-400")}>
+                        {spread ? (
+                          <span dir="ltr" className="tabular-nums">
+                            <Price value={profitLo} /> – <Price value={profitHi} />
+                          </span>
+                        ) : (
+                          <Price value={profitLo} />
+                        )}
+                      </td>
+                      <td className={cn("px-4 py-2.5 text-end tabular-nums", profitLo < 0 && "text-red-400")} dir="ltr">
+                        {spread ? `${pct(profitLo)} – ${pct(profitHi)}` : pct(profitLo)}
                       </td>
                     </tr>
                   );

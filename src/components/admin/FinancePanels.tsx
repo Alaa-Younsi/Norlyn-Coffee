@@ -70,7 +70,9 @@ export function CostSourcesEditor({
             aria-label={tx(tri("Source du coût", "Cost source", "مصدر التكلفة"))}
             onBlur={(e) => {
               const next = e.target.value.trim();
-              if (next && next !== c.label) save.mutate({ ...c, label: next });
+              // an emptied name is not a change: put the saved one back
+              if (!next) e.target.value = c.label;
+              else if (next !== c.label) save.mutate({ ...c, label: next });
             }}
           />
           </div>
@@ -83,8 +85,15 @@ export function CostSourcesEditor({
             defaultValue={Number(c.amount)}
             aria-label={tx(tri("Montant (DA)", "Amount (DA)", "المبلغ (دج)"))}
             onBlur={(e) => {
-              const next = Number(e.target.value);
-              if (Number.isFinite(next) && next >= 0 && next !== Number(c.amount)) save.mutate({ ...c, amount: next });
+              // an emptied field reads as Number("") === 0: that must not
+              // silently wipe the cost — put the saved amount back instead
+              const raw = e.target.value.trim();
+              const next = Number(raw);
+              if (raw === "" || !Number.isFinite(next) || next < 0) {
+                e.target.value = String(Number(c.amount));
+                return;
+              }
+              if (next !== Number(c.amount)) save.mutate({ ...c, amount: next });
             }}
           />
           </div>
@@ -241,7 +250,8 @@ export function AdsPanel({ scope, sales }: { scope: LedgerScope; sales: SaleFact
     if (!draft) return;
     const amount = Number(draft.amount);
     const rate = draft.currency === "DZD" ? 1 : Number(draft.rate);
-    if (!draft.label.trim() || !(amount >= 0) || !(rate > 0) || draft.ends_on < draft.starts_on) return;
+    // the same guard as the database: never save an empty amount as 0
+    if (!draft.label.trim() || draft.amount.trim() === "" || !(amount >= 0) || !(rate > 0) || draft.ends_on < draft.starts_on) return;
     save.mutate(
       { ...draft, label: draft.label.trim(), amount, rate, notes: draft.notes?.trim() || null },
       { onSuccess: () => setDraft(null) },
@@ -254,9 +264,9 @@ export function AdsPanel({ scope, sales }: { scope: LedgerScope; sales: SaleFact
         <p className="max-w-2xl text-xs text-muted">
           {tx(
             tri(
-              "Chaque campagne est répartie sur ses jours : un filtre de dates prend exactement sa part. Les commandes comptées sont celles passées pendant la campagne (si deux campagnes tournent en même temps, elles voient les mêmes commandes).",
-              "Each campaign is spread over its days: a date filter takes exactly its share. The orders counted are those placed during the campaign (two campaigns running at the same time see the same orders).",
-              "كل حملة موزعة على أيامها: فلتر التواريخ يأخذ حصته بالضبط. الطلبات المحسوبة هي التي تمت خلال الحملة (حملتان في نفس الفترة تريان نفس الطلبات).",
+              "Chaque campagne est répartie sur ses jours : un filtre de dates prend exactement sa part. Les commandes comptées sont celles passées pendant la campagne (si deux campagnes tournent en même temps, elles voient les mêmes commandes). Ne saisissez pas aussi la publicité dans « Charges » : elle serait comptée deux fois.",
+              "Each campaign is spread over its days: a date filter takes exactly its share. The orders counted are those placed during the campaign (two campaigns running at the same time see the same orders). Don't also enter ads under “Expenses”: they would be counted twice.",
+              "كل حملة موزعة على أيامها: فلتر التواريخ يأخذ حصته بالضبط. الطلبات المحسوبة هي التي تمت خلال الحملة (حملتان في نفس الفترة تريان نفس الطلبات). لا تُدخل الإعلانات أيضاً في «المصاريف»: ستُحسب مرتين.",
             ),
           )}
         </p>

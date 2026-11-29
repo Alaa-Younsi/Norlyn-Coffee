@@ -6,7 +6,6 @@ import { Mascot } from "@/components/mascot/Mascot";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { CONTACT_EMAIL, CONTACT_EMAIL_HREF, CONTACT_LOCATION } from "@/lib/contact";
 import { LEGAL_DOCS, LEGAL_ORDER } from "@/data/legal";
-import { useConsent } from "@/store/consent";
 
 /**
  * The end of every page: espresso black and gold, the Moriva box itself,
@@ -15,7 +14,6 @@ import { useConsent } from "@/store/consent";
 export function Footer() {
   const { t, lang } = useLanguage();
   const year = new Date().getFullYear();
-  const reopenConsent = useConsent((state) => state.reopen);
 
   const links = [
     { to: "/", label: t("nav.home") },
@@ -121,11 +119,6 @@ export function Footer() {
                 </Link>
               </li>
             ))}
-            <li>
-              <button type="button" onClick={reopenConsent} className="cursor-pointer transition-colors hover:text-on-shade">
-                {t("footer.manageCookies")}
-              </button>
-            </li>
           </ul>
         </nav>
 

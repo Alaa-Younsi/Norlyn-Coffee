@@ -6,16 +6,16 @@ import { create } from "zustand";
  * Two categories, matching the cookie policy (src/data/legal.ts):
  *  - essential — the cart, the language, this choice itself. Always on: the
  *    shop cannot work without them, and they never leave the visitor's device.
- *  - marketing — the Meta Pixel(s) configured in the admin. OFF until the
- *    visitor says yes. MetaPixelProvider initialises nothing and sends nothing
- *    while this is false, so "Refuse" means no request to Meta at all.
+ *  - marketing — kept for the record only: since Nov 29 2026 the Meta pixel
+ *    runs for every visitor (MetaPixelProvider no longer reads this), and the
+ *    banner is an information notice. Version 2 shows the new notice once.
  *
  * Stored in localStorage (the choice is itself essential), with the policy
  * version, so a material change to the policy can ask again by bumping it.
  */
 
 const STORAGE_KEY = "norlyn-consent";
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 interface StoredConsent {
   v: number;

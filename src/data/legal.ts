@@ -387,7 +387,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         {
           h: "Finalités",
           p: [
-            "Traiter, confirmer et livrer vos commandes ; répondre à vos messages ; vous envoyer la newsletter si vous l’avez demandée ; et, uniquement avec votre accord, mesurer l’efficacité de nos publicités (voir la politique de cookies).",
+            "Traiter, confirmer et livrer vos commandes ; répondre à vos messages ; vous envoyer la newsletter si vous l’avez demandée ; et mesurer l’efficacité de nos publicités (voir la politique de cookies).",
           ],
         },
         {
@@ -433,7 +433,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         {
           h: "الأغراض",
           p: [
-            "معالجة طلباتكم وتأكيدها وتوصيلها؛ الرد على رسائلكم؛ إرسال النشرة البريدية إن طلبتموها؛ وقياس فعالية إعلاناتنا بموافقتكم فقط (انظر سياسة ملفات تعريف الارتباط).",
+            "معالجة طلباتكم وتأكيدها وتوصيلها؛ الرد على رسائلكم؛ إرسال النشرة البريدية إن طلبتموها؛ وقياس فعالية إعلاناتنا (انظر سياسة ملفات تعريف الارتباط).",
           ],
         },
         {
@@ -479,7 +479,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         {
           h: "Purposes",
           p: [
-            "To process, confirm and deliver your orders; answer your messages; send you the newsletter if you asked for it; and, only with your consent, measure how well our advertising works (see the cookie policy).",
+            "To process, confirm and deliver your orders; answer your messages; send you the newsletter if you asked for it; and measure how well our advertising works (see the cookie policy).",
           ],
         },
         {
@@ -516,9 +516,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
     slug: "cookies",
     title: { fr: "Politique de cookies", ar: "سياسة ملفات تعريف الارتباط", en: "Cookie policy" },
     intro: {
-      fr: "Ce que ce site enregistre sur votre appareil, et ce que vous pouvez refuser.",
-      ar: "ما يحفظه هذا الموقع على جهازكم، وما يمكنكم رفضه.",
-      en: "What this website stores on your device, and what you can refuse.",
+      fr: "Ce que ce site enregistre sur votre appareil, et ce qu’il mesure.",
+      ar: "ما يحفظه هذا الموقع على جهازكم، وما يقيسه.",
+      en: "What this website stores on your device, and what it measures.",
     },
     sections: {
       fr: [
@@ -529,16 +529,16 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
           ],
         },
         {
-          h: "Mesure et publicité — avec votre accord",
+          h: "Mesure et publicité",
           p: [
-            "Si vous les acceptez, le pixel Meta (Meta Platforms Ireland Ltd.) mesure les visites et les commandes issues de nos publicités sur Facebook et Instagram. Il peut déposer ses propres cookies (par exemple _fbp).",
-            "Si vous les refusez, aucun pixel n’est chargé et aucune donnée n’est envoyée à Meta.",
+            "Le pixel Meta (Meta Platforms Ireland Ltd.) mesure les visites et les commandes issues de nos publicités sur Facebook et Instagram. Il peut déposer ses propres cookies (par exemple _fbp).",
+            "Pour bloquer ce suivi, vous pouvez refuser les cookies tiers ou utiliser un bloqueur de publicités dans votre navigateur.",
           ],
         },
         {
-          h: "Changer d’avis",
+          h: "Effacer ces données",
           p: [
-            "Vous pouvez modifier votre choix à tout moment avec le lien « Gérer les cookies » en bas de chaque page, ou effacer les données du site dans votre navigateur.",
+            "Vous pouvez à tout moment effacer les données de ce site dans les réglages de votre navigateur.",
           ],
         },
       ],
@@ -550,16 +550,16 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
           ],
         },
         {
-          h: "القياس والإعلان — بموافقتكم",
+          h: "القياس والإعلان",
           p: [
-            "إذا قبلتموها، يقيس بكسل ميتا (Meta Platforms Ireland Ltd.) الزيارات والطلبات القادمة من إعلاناتنا على فيسبوك وإنستغرام، وقد يضع ملفاته الخاصة (مثل _fbp).",
-            "إذا رفضتموها، لا يُحمَّل أي بكسل ولا تُرسل أي معطيات إلى ميتا.",
+            "يقيس بكسل ميتا (Meta Platforms Ireland Ltd.) الزيارات والطلبات القادمة من إعلاناتنا على فيسبوك وإنستغرام، وقد يضع ملفاته الخاصة (مثل _fbp).",
+            "لمنع هذا التتبع، يمكنكم رفض ملفات تعريف الارتباط التابعة لجهات خارجية أو استعمال مانع إعلانات في متصفحكم.",
           ],
         },
         {
-          h: "تغيير الاختيار",
+          h: "مسح هذه البيانات",
           p: [
-            "يمكنكم تعديل اختياركم في أي وقت عبر رابط « إدارة ملفات تعريف الارتباط » أسفل كل صفحة، أو مسح بيانات الموقع من متصفحكم.",
+            "يمكنكم في أي وقت مسح بيانات هذا الموقع من إعدادات متصفحكم.",
           ],
         },
       ],
@@ -571,16 +571,16 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
           ],
         },
         {
-          h: "Measurement and advertising — with your consent",
+          h: "Measurement and advertising",
           p: [
-            "If you accept them, the Meta pixel (Meta Platforms Ireland Ltd.) measures visits and orders that come from our ads on Facebook and Instagram. It may set its own cookies (for example _fbp).",
-            "If you refuse, no pixel is loaded and no data is sent to Meta.",
+            "The Meta pixel (Meta Platforms Ireland Ltd.) measures visits and orders that come from our ads on Facebook and Instagram. It may set its own cookies (for example _fbp).",
+            "To block this tracking, you can refuse third-party cookies or use an ad blocker in your browser.",
           ],
         },
         {
-          h: "Changing your mind",
+          h: "Clearing this data",
           p: [
-            "You can change your choice at any time with the “Manage cookies” link at the bottom of every page, or clear this site’s data in your browser.",
+            "You can clear this site’s data at any time in your browser’s settings.",
           ],
         },
       ],

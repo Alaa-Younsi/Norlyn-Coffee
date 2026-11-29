@@ -1,29 +1,24 @@
-import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Mascot } from "@/components/mascot/Mascot";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useConsent } from "@/store/consent";
-import { cn } from "@/lib/utils";
 
 /**
  * The consent card. A compact card at the bottom, never a full-width wall
  * over the shop, and it waits until the splash has lifted (it mounts with the store
  * layout, which sits under the splash curtain anyway).
  *
- * Three equal choices — accept, refuse, customise — because refusing must be
- * as easy as accepting. The only optional category is measurement/advertising
- * (the Meta pixel); essentials are listed for honesty and cannot be turned off.
+ * An information notice (Nov 29 2026): the Meta pixel runs for every visitor,
+ * so there is nothing left to refuse — the card says what the site stores and
+ * what it measures, links the cookie policy, and closes with one button.
  * Hidden on /admin.
  */
 export function CookieBanner() {
   const { t } = useLanguage();
   const { pathname } = useLocation();
   const open = useConsent((state) => state.open);
-  const current = useConsent((state) => state.marketing);
   const decide = useConsent((state) => state.decide);
-  const [customising, setCustomising] = useState(false);
-  const [marketing, setMarketing] = useState(current);
 
   if (pathname.startsWith("/admin")) return null;
 
@@ -59,77 +54,13 @@ export function CookieBanner() {
               </div>
             </div>
 
-            {customising && (
-              <ul className="mt-5 space-y-3 border-t border-line pt-5 text-sm">
-                <li className="flex items-start justify-between gap-4">
-                  <span>
-                    <span className="block font-medium">{t("consent.essential")}</span>
-                    <span className="block text-xs text-muted">{t("consent.essentialHint")}</span>
-                  </span>
-                  <span className="mt-0.5 shrink-0 text-xs text-brand">{t("consent.always")}</span>
-                </li>
-                <li className="flex items-start justify-between gap-4">
-                  <span>
-                    <span className="block font-medium">{t("consent.marketing")}</span>
-                    <span className="block text-xs text-muted">{t("consent.marketingHint")}</span>
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={marketing}
-                    aria-label={t("consent.marketing")}
-                    onClick={() => setMarketing((v) => !v)}
-                    className={cn(
-                      "relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors",
-                      marketing ? "bg-brand" : "bg-line",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 h-5 w-5 rounded-full bg-ink transition-[inset-inline-start] duration-300",
-                        marketing ? "start-[1.375rem]" : "start-0.5",
-                      )}
-                    />
-                  </button>
-                </li>
-              </ul>
-            )}
-
-            <div className="mt-5 grid grid-cols-3 gap-2">
-              {customising ? (
-                <button
-                  type="button"
-                  onClick={() => decide(marketing)}
-                  className="col-span-3 cursor-pointer rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-cream"
-                >
-                  {t("consent.save")}
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => decide(false)}
-                    className="cursor-pointer rounded-full border border-line px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/40"
-                  >
-                    {t("consent.refuse")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCustomising(true)}
-                    className="cursor-pointer rounded-full border border-line px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/40"
-                  >
-                    {t("consent.customize")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => decide(true)}
-                    className="cursor-pointer rounded-full bg-brand px-3 py-2.5 text-sm font-semibold text-cream"
-                  >
-                    {t("consent.accept")}
-                  </button>
-                </>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => decide(true)}
+              className="mt-5 w-full cursor-pointer rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-cream"
+            >
+              {t("consent.accept")}
+            </button>
           </div>
         </motion.div>
         </div>

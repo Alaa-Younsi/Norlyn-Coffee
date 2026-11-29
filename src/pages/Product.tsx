@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Check, ChevronLeft, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -24,7 +24,13 @@ import { usePixel } from "@/components/MetaPixelProvider";
 import { pickLang } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import { intensityBeans, mixedIntensities, printedIntensity } from "@/lib/intensity";
-import { PageRenderer } from "@/components/pageBuilder/PageRenderer";
+// The page builder (blocks, effects, countdowns…) is only needed by the few
+// products that carry a personalised page or an offers picker — the coffrets.
+// Loaded on demand so every other product page (and the home page, which
+// shares this bundle) doesn't download and parse it.
+const PageRenderer = lazy(() =>
+  import("@/components/pageBuilder/PageRenderer").then((m) => ({ default: m.PageRenderer })),
+);
 import { usePublishedMixes, useProductPage } from "@/hooks/usePacks";
 import { MixBuilder } from "@/components/product/MixBuilder";
 import { DEFAULT_THEME, createBlock, normalizePage } from "@/lib/pageBuilder/defaults";
@@ -172,7 +178,7 @@ export function Product() {
   if (customDoc && customPage?.mode === "replace" && customDoc.blocks.length > 0) {
     return (
       <main className="min-h-screen">
-        <PageRenderer doc={customDoc} source={{ kind: "product", product }} catalogue={allProducts ?? [product]} className="pt-20" />
+        <Suspense fallback={null}><PageRenderer doc={customDoc} source={{ kind: "product", product }} catalogue={allProducts ?? [product]} className="pt-20" /></Suspense>
       </main>
     );
   }
@@ -354,7 +360,7 @@ export function Product() {
               <section className="mt-10 max-w-lg">
                 <p className="mb-4 text-sm text-muted">{t("pb.packsOnly")}</p>
                 <div className="overflow-hidden rounded-[2rem] border border-line">
-                  <PageRenderer doc={buyDoc} source={{ kind: "product", product }} catalogue={allProducts ?? [product]} className="p-3 sm:p-6" />
+                  <Suspense fallback={null}><PageRenderer doc={buyDoc} source={{ kind: "product", product }} catalogue={allProducts ?? [product]} className="p-3 sm:p-6" /></Suspense>
                 </div>
               </section>
             ) : (
@@ -460,7 +466,7 @@ export function Product() {
       </div>
 
       {extendDoc && customPage?.mode === "extend" && extendDoc.blocks.length > 0 && (
-        <PageRenderer doc={extendDoc} source={{ kind: "product", product }} catalogue={allProducts ?? [product]} className="mt-24" />
+        <Suspense fallback={null}><PageRenderer doc={extendDoc} source={{ kind: "product", product }} catalogue={allProducts ?? [product]} className="mt-24" /></Suspense>
       )}
     </main>
   );

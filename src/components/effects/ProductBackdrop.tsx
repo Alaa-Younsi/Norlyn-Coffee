@@ -66,6 +66,9 @@ export function ProductBackdrop({ className }: { className?: string }) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // phones: no scroll-scrubbed motion — 13 transforms re-solved every frame
+    // of a touch scroll (and 0.8 s after it) is what made the page drag
+    if (window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) return;
 
     // progress across the whole page, so it stays right when the gallery,
     // films or related products change the page height after mount
@@ -92,7 +95,7 @@ export function ProductBackdrop({ className }: { className?: string }) {
   return (
     <div
       ref={rootRef}
-      className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
+      className={cn("pb-still pointer-events-none absolute inset-0 overflow-hidden", className)}
       aria-hidden
     >
       {PIECES.map((p, i) => (
@@ -100,7 +103,7 @@ export function ProductBackdrop({ className }: { className?: string }) {
           key={i}
           data-depth={p.depth}
           data-spin={p.spin}
-          className={cn("absolute will-change-transform", p.wide && "max-md:hidden")}
+          className={cn("absolute md:will-change-transform", p.wide && "max-md:hidden")}
           style={{ insetInlineStart: `${p.x}%`, top: `${p.y}%`, width: p.size, opacity: p.opacity }}
         >
           <div

@@ -25,7 +25,7 @@ import { useSplashStore, useSplashHold } from "@/store/splash";
  * work is cached by then, but the canvas genuinely does remount and redraw, and
  * covering that is the whole point.
  */
-const MIN_BOOT_MS = 950;
+const MIN_BOOT_MS = 500;
 const MIN_REENTRY_MS = 420;
 const MAX_MS = 6000;
 

@@ -600,6 +600,21 @@ html[data-theme="dark"] .fx-gold-text-deep {
   .fx-twinkle {
     animation: none;
   }
+  /* product page (Nov 29 2026, "laggy on the phone"): the coffee backdrop is
+     a still picture — its pieces neither bob nor carry blur / drop-shadow
+     filters, each of which is a re-raster per frame on a phone GPU — and the
+     stage photo stops floating (a 1000 px image with a 35 px shadow). */
+  .pb-still .fx-float,
+  .fx-float.stage-float {
+    animation: none;
+    will-change: auto;
+  }
+  .pb-still [data-depth] > div {
+    filter: none !important;
+  }
+  .pb-still svg {
+    filter: none !important;
+  }
   .fx-bean:nth-child(2n) {
     display: none;
   }

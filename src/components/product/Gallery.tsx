@@ -107,7 +107,7 @@ export function Gallery({
                 draggable={false}
                 // every product shot is re-framed at build time to the same
                 // margin (scripts/optimize-images.mjs) — no CSS re-scaling
-                className="fx-float pointer-events-none absolute inset-[6%] h-[88%] w-[88%] select-none object-contain drop-shadow-[0_35px_35px_rgb(0_0_0/0.4)]"
+                className="fx-float stage-float pointer-events-none absolute inset-[6%] h-[88%] w-[88%] select-none object-contain drop-shadow-[0_35px_35px_rgb(0_0_0/0.4)]"
               />
             </AnimatePresence>
           </motion.div>

@@ -86,17 +86,21 @@ export function Landing() {
     And a bound on the canvas specifically. `allow3D` says the visitor has not
     asked us not to animate — it does not say their browser will hand out a
     WebGL context, and when it refuses, nothing ever draws a first frame and
-    this hold would sit there until the splash's own hard cap. Four seconds is
-    long enough for the three.js chunk to arrive on a slow connection and short
-    enough that a machine which simply cannot render it is not made to stare at
-    a curtain. The scene is decoration either way: lifting without it costs a
-    cup that fades in a moment later, not a broken page.
+    this hold would sit there until the splash's own hard cap. So the wait is
+    bounded by a short budget (below). The scene is decoration either way:
+    lifting without it costs a cup that fades in a moment later, not a broken
+    page.
   */
+  // Nov 29 2026 ("the loading screen takes a long time"): measured 8 s on a
+  // desktop and 10 s on a mid-range phone, almost all of it this wait. The
+  // budget is now short — 1.5 s on desktop, 0.6 s on phones — and the canvas
+  // fades in on its own when it is ready; the curtain no longer covers it.
+  const sceneBudget = flags.isMobile ? 600 : 1500;
   const [sceneWaitOver, setSceneWaitOver] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setSceneWaitOver(true), 4000);
+    const timer = setTimeout(() => setSceneWaitOver(true), sceneBudget);
     return () => clearTimeout(timer);
-  }, []);
+  }, [sceneBudget]);
 
   useSplashHold("landing", productsPending || (show3D && !sceneDrawn && !sceneWaitOver));
 
@@ -117,7 +121,12 @@ export function Landing() {
       {/* fixed 3D layer UNDER the copy (z-10 vs stage z-20) so text and CTAs
           always stay readable and clickable above the capsule */}
       {show3D && (
-        <div className={`pointer-events-none fixed inset-0 z-10 ${sceneAwake ? "" : "invisible"}`} aria-hidden>
+        // fades in on its first frame: the curtain no longer waits for it
+        // (see sceneBudget), so it must not pop in after the page appears
+        <div
+          className={`pointer-events-none fixed inset-0 z-10 transition-opacity duration-700 ${sceneAwake ? "" : "invisible"} ${sceneDrawn ? "opacity-100" : "opacity-0"}`}
+          aria-hidden
+        >
           <Suspense fallback={null}>
             <Scene
               colors={colors}

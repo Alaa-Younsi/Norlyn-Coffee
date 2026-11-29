@@ -72,11 +72,31 @@ export function EspressoLoop({
     });
   }, [showFilm, src]);
 
+  // Off screen, the film pauses: two looping videos decoding under the
+  // details column were a constant cost on phones while the shopper scrolled
+  // somewhere else entirely. On screen it plays, as before.
+  const onScreen = useRef(false);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !showFilm || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        onScreen.current = entry.isIntersecting;
+        if (entry.isIntersecting) void video.play().catch(() => {});
+        else video.pause();
+      },
+      { rootMargin: "120px 0px" },
+    );
+    io.observe(video);
+    return () => io.disconnect();
+  }, [showFilm, src]);
+
   const resume = useCallback(() => {
     const video = videoRef.current;
     // `ended` never fires on a looping video, so a pause here is either the
-    // browser's housekeeping or someone who found a way to press something
-    if (video && !video.ended) void video.play().catch(() => {});
+    // browser's housekeeping or someone who found a way to press something —
+    // but never fight the off-screen pause above
+    if (video && !video.ended && onScreen.current) void video.play().catch(() => {});
   }, []);
 
   return (

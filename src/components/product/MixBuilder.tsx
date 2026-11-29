@@ -159,12 +159,14 @@ export function MixBuilder({ mix, catalogue, focus }: { mix: MixOffer; catalogue
                 aria-checked={active}
                 onClick={() => chooseSize(s.n)}
                 className={cn(
-                  "relative flex cursor-pointer flex-col items-center rounded-2xl border px-2 pb-3 pt-5 text-center transition-colors",
+                  "relative flex cursor-pointer flex-col items-center rounded-2xl border px-2 pb-3 pt-7 text-center transition-colors sm:pt-6",
                   active ? "border-brand bg-brand/10" : "border-line bg-panel/60 hover:border-ink/30",
                 )}
               >
                 {badge && (
-                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-cream">
+                  // stays INSIDE its own card's width: three cards on a phone are
+                  // ~100 px each, and a one-line ribbon ran into the next one
+                  <span className="absolute -top-3 left-1/2 w-[92%] -translate-x-1/2 rounded-full bg-brand px-1.5 py-1 text-[8.5px] font-bold uppercase leading-[1.15] tracking-[0.05em] text-cream sm:w-auto sm:whitespace-nowrap sm:px-2.5 sm:py-0.5 sm:text-[9px] sm:tracking-[0.12em]">
                     {badge}
                   </span>
                 )}

@@ -47,6 +47,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className, ...props }, ref) {
-    return <select ref={ref} className={cn(baseInput, "appearance-none", className)} {...props} />;
+    // `select-chevron` (index.css) draws the arrow: with appearance-none and no
+    // arrow, a dropdown reads as a plain text box nobody thinks to click
+    return <select ref={ref} className={cn(baseInput, "appearance-none select-chevron cursor-pointer", className)} {...props} />;
   },
 );

@@ -145,7 +145,6 @@ export function SelectField<T extends string | number>({
             </option>
           ))}
         </Select>
-        <ChevronDown size={15} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted" />
       </div>
     </Row>
   );

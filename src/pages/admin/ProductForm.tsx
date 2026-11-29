@@ -477,6 +477,7 @@ function ProductFormInner({
         <Panel className="p-6">
           <h2 className="font-display text-xl">{t("admin.form.section.attributes")}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
             <FieldWrapper label={t("admin.form.category")}>
               <Select value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
                 <option value="">{t("admin.form.noCategory")}</option>
@@ -487,6 +488,11 @@ function ProductFormInner({
                 ))}
               </Select>
             </FieldWrapper>
+            {/* outside the <label>: a link inside it would also focus the select */}
+            <Link to="/admin/categories" className="mt-1 inline-block text-xs text-brand hover:underline">
+              {t("admin.form.manageCategories")}
+            </Link>
+            </div>
             <FieldWrapper label={t("admin.form.intensityLevels")} hint={t("admin.form.intensityLevelsHint")}>
               <Input
                 value={form.intensity_levels}

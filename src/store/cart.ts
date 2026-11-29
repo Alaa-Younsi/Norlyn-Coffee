@@ -27,6 +27,21 @@ export interface CartItem {
   tiers?: PackTier[];
   freeShipping?: boolean;
   maxQty?: number;
+  /**
+   * Mix lines (0033): `productId` is `mix:<id>:<contents>` — the same mix
+   * merges, a different one stays its own line — and place_order receives
+   * `{ mix_id, items }`. `price` is the whole mix (display only).
+   */
+  mixId?: string;
+  mixItems?: MixCartItem[];
+}
+
+export interface MixCartItem {
+  productId: string;
+  quantity: number;
+  nameFr: string;
+  nameAr: string;
+  nameEn?: string | null;
 }
 
 interface CartState {

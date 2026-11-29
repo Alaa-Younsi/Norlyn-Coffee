@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { CalendarClock, Copy, ExternalLink, Gift, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
+import { MixEditor } from "@/components/admin/MixEditor";
 import { tri, useTx } from "@/components/admin/pageBuilder/editorI18n";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAdminPacks, useCatalogue, useDeletePack, useSavePack } from "@/hooks/usePacks";
@@ -64,6 +65,8 @@ export function AdminPacks() {
           </Button>
         </Link>
       </div>
+
+      <MixEditor />
 
       {error && (
         <Panel className="mt-6 p-6 text-sm text-red-400">

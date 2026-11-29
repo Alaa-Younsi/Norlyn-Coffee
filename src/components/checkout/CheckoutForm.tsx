@@ -34,6 +34,9 @@ export interface CheckoutLine {
   /** pack display snapshot (tier discount, free shipping) */
   tiers?: PackTier[];
   free_shipping?: boolean;
+  /** set on mix lines (0033): place_order receives `{ mix_id, items }` */
+  mix_id?: string;
+  mix_items?: { product_id: string; quantity: number }[];
 }
 
 interface CheckoutFormProps {
@@ -123,7 +126,7 @@ export function CheckoutForm({ lines, intent, intentKey, onSuccess, compact }: C
     : null;
   // the ONE shared shipping rule — mirrors place_order exactly
   // a pack with free shipping makes the whole order ship free — as place_order does
-  const packFreeShip = lines.some((l) => l.pack_id && l.free_shipping);
+  const packFreeShip = lines.some((l) => (l.pack_id || l.mix_id) && l.free_shipping);
   const shipping =
     wilayaFee !== null ? (packFreeShip ? 0 : resolveShipping(wilayaFee, subtotal, settings)) : null;
   const total = shipping !== null ? subtotal + shipping : null;
@@ -148,7 +151,11 @@ export function CheckoutForm({ lines, intent, intentKey, onSuccess, compact }: C
     try {
       const { data, error } = await supabase.rpc("place_order", {
         items: lines.map((l) =>
-          l.pack_id ? { pack_id: l.pack_id, quantity: l.quantity } : { product_id: l.product_id, quantity: l.quantity },
+          l.mix_id
+            ? { mix_id: l.mix_id, quantity: l.quantity, items: l.mix_items ?? [] }
+            : l.pack_id
+              ? { pack_id: l.pack_id, quantity: l.quantity }
+              : { product_id: l.product_id, quantity: l.quantity },
         ),
         customer: {
           name: values.name,

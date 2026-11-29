@@ -5,11 +5,17 @@ import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react
 // origin in the CSP. The `opsz` files carry the optical-size axis the hero and
 // the 12px body text both rely on (index.css: font-optical-sizing: auto); each
 // is unicode-range-split, so a French page fetches only the `latin` slice and
-// Arabic UI text pulls Cairo's `arabic` slice on demand. Imported before
-// index.css so the @font-face rules land first.
+// Arabic pulls its own `arabic`-subset files on demand: Amiri for headings,
+// IBM Plex Sans Arabic for everything else (the pair used on mr-class.vercel.app,
+// Nov 29 2026). Imported before index.css so the @font-face rules land first.
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/fraunces/opsz-italic.css";
-import "@fontsource-variable/cairo/wght.css";
+import "@fontsource/amiri/arabic-400.css";
+import "@fontsource/amiri/arabic-700.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./index.css";
 import { App } from "./App";
 import { ErrorBoundary } from "@/components/ErrorBoundary";

@@ -61,11 +61,14 @@ html[data-theme="light"] {
      swaps the entire site over with no other change. "Fraunces Variable" is the
      stand-in (self-hosted via @fontsource, imported in main.tsx): same warm
      high-contrast old-style skeleton, a real italic, and an optical-size axis
-     so it reads as display in the hero and as text at 12px. "Cairo Variable"
-     carries Arabic. `font-display` = titles, `font-sans` = everything else; the
-     italic accent is just `italic` on top (see .fx-accent). */
-  --font-display: "Gourmand", "Fraunces Variable", "Cairo Variable", Georgia, serif;
-  --font-sans: "Gourmand", "Fraunces Variable", "Cairo Variable", Georgia, serif;
+     so it reads as display in the hero and as text at 12px. Arabic has no glyph
+     in those, so it falls through to its own pair (owner's choice, Nov 29 2026,
+     same as mr-class.vercel.app): "Amiri" (calligraphic Naskh) for titles,
+     "IBM Plex Sans Arabic" for everything else — storefront and admin alike.
+     `font-display` = titles, `font-sans` = everything else; the italic accent
+     is just `italic` on top (see .fx-accent). */
+  --font-display: "Gourmand", "Fraunces Variable", "Amiri", Georgia, serif;
+  --font-sans: "Gourmand", "Fraunces Variable", "IBM Plex Sans Arabic", Georgia, serif;
 
   /* chart series — never hardcoded hexes in a component */
   --color-viz-revenue: var(--viz-revenue);

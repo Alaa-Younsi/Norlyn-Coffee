@@ -25,7 +25,8 @@ import { pickLang } from "@/lib/localized";
 import { cn } from "@/lib/utils";
 import { intensityBeans, mixedIntensities, printedIntensity } from "@/lib/intensity";
 import { PageRenderer } from "@/components/pageBuilder/PageRenderer";
-import { useProductPage } from "@/hooks/usePacks";
+import { usePublishedMixes, useProductPage } from "@/hooks/usePacks";
+import { MixBuilder } from "@/components/product/MixBuilder";
 import { DEFAULT_THEME, createBlock, normalizePage } from "@/lib/pageBuilder/defaults";
 import type { Block, OffersData, PageDoc } from "@/lib/pageBuilder/types";
 
@@ -72,6 +73,9 @@ export function Product() {
   const { theme } = useTheme();
   const { data: product, isLoading } = useProduct(slug);
   const { data: allProducts } = useProducts();
+  // 0033: a packs-only capsule that belongs to a published mix is sold through the mix builder
+  const { data: mixes } = usePublishedMixes();
+  const mixOffer = product?.packs_only ? (mixes ?? []).find((m) => m.product_ids.includes(product.id)) : undefined;
   // a personalised page built in the admin (0021) — replaces or extends this one
   const { data: customPage, isLoading: customLoading } = useProductPage(product?.id);
   const customDoc = useMemo(() => (customPage ? normalizePage(customPage.page) : null), [customPage]);
@@ -312,7 +316,10 @@ export function Product() {
               </div>
               <div className="border-s border-line px-4 py-4">
                 <dt className="text-[10px] uppercase tracking-[0.28em] text-muted">{t("variants.dosage")}</dt>
-                <dd className="mt-2 font-display text-2xl">{product.dosage ?? "—"}</dd>
+                <dd className="mt-2 font-display text-2xl">
+                  {/* an isolated LTR run: "6,0 g" must not read "g 6,0" in Arabic, but keep the cell's alignment */}
+                  <bdi dir="ltr">{product.dosage ?? "—"}</bdi>
+                </dd>
               </div>
               <div className="border-s border-line py-4 ps-4">
                 <dt className="text-[10px] uppercase tracking-[0.28em] text-muted">{t("variants.price")}</dt>
@@ -339,7 +346,11 @@ export function Product() {
               </ol>
             )}
 
-            {buyDoc ? (
+            {mixOffer ? (
+              <div className="mt-10 max-w-lg">
+                <MixBuilder mix={mixOffer} catalogue={allProducts ?? [product]} focus={product} />
+              </div>
+            ) : buyDoc ? (
               <section className="mt-10 max-w-lg">
                 <p className="mb-4 text-sm text-muted">{t("pb.packsOnly")}</p>
                 <div className="overflow-hidden rounded-[2rem] border border-line">

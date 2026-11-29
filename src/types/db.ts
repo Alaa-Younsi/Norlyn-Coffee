@@ -116,6 +116,8 @@ export interface OrderItem {
   pack_id?: string | null;
   /** what ONE pack contained, snapshotted at order time */
   pack_contents?: PackContentLine[] | null;
+  /** 0033 — set on a capsule-mix line (contents in pack_contents) */
+  mix_offer_id?: string | null;
 }
 
 export interface PackContentLine {
@@ -455,6 +457,32 @@ export interface TeamOverviewRow {
 
 // ------------------------------------------------------------ packs (0021)
 export type PackStatus = "draft" | "published";
+
+/** one size of a mix: n boxes in total for `price` DA (the whole mix) */
+export interface MixSize {
+  n: number;
+  price: number;
+  badge?: { fr?: string; ar?: string; en?: string } | null;
+  note?: { fr?: string; ar?: string; en?: string } | null;
+  highlight?: boolean;
+}
+
+/** 0033 — a mix the shopper composes from `product_ids` (priced by total boxes) */
+export interface MixOffer {
+  id: string;
+  slug: string;
+  status: PackStatus;
+  name_fr: string;
+  name_ar: string | null;
+  name_en: string | null;
+  product_ids: string[];
+  sizes: MixSize[];
+  free_shipping: boolean;
+  max_per_order: number;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface Pack {
   id: string;

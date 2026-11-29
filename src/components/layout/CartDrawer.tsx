@@ -52,6 +52,11 @@ export function CartDrawer() {
                   <p className="truncate text-sm font-semibold">
                     {pickLang(lang, item.nameFr, item.nameAr, item.nameEn)}
                   </p>
+                  {item.mixItems && (
+                    <p className="mt-0.5 text-xs text-muted">
+                      {item.mixItems.map((m) => `${pickLang(lang, m.nameFr, m.nameAr, m.nameEn)} ×${m.quantity}`).join(" · ")}
+                    </p>
+                  )}
                   <p className="mt-0.5 text-sm text-brand font-medium">
                     {/* a pack's quantity tier discounts the whole line */}
                     {formatPrice(item.packId ? cartLineTotal(item) : item.price)}

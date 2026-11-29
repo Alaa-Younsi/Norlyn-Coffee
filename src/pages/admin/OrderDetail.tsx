@@ -117,6 +117,11 @@ export function AdminOrderDetail() {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate">
+                  {item.mix_offer_id && (
+                    <span className="me-2 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+                      {t("mix.badge")}
+                    </span>
+                  )}
                   {item.pack_id && (
                     <span className="me-2 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
                       {t("pb.pack")}

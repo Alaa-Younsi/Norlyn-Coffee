@@ -45,6 +45,8 @@ export function Checkout() {
         name: item.nameFr,
         tiers: item.tiers,
         free_shipping: item.freeShipping,
+        mix_id: item.mixId,
+        mix_items: item.mixItems?.map((m) => ({ product_id: m.productId, quantity: m.quantity })),
       })),
     [items],
   );
@@ -94,8 +96,15 @@ export function Checkout() {
                     className="h-12 w-12 rounded-lg object-contain"
                   />
                 )}
-                <span className="min-w-0 flex-1 truncate">
-                  {pickLang(lang, item.nameFr, item.nameAr, item.nameEn)} × {item.quantity}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">
+                    {pickLang(lang, item.nameFr, item.nameAr, item.nameEn)} × {item.quantity}
+                  </span>
+                  {item.mixItems && (
+                    <span className="block truncate text-xs text-muted">
+                      {item.mixItems.map((m) => `${pickLang(lang, m.nameFr, m.nameAr, m.nameEn)} ×${m.quantity}`).join(" · ")}
+                    </span>
+                  )}
                 </span>
                 <span className="font-medium">{formatPrice(cartLineTotal(item))}</span>
               </li>

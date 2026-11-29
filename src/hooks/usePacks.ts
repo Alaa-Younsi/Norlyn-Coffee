@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { sanitizePricing } from "@/lib/packPricing";
-import type { Pack, Product, ProductPage } from "@/types/db";
+import type { MixOffer, Pack, Product, ProductPage } from "@/types/db";
 
 /**
  * Packs + personalised product pages (migration 0021).
@@ -31,6 +31,26 @@ export function usePublishedPacks() {
         throw error;
       }
       return data as Pack[];
+    },
+  });
+}
+
+/** 0033 — the published capsule mixes (an empty list before that migration) */
+export function usePublishedMixes() {
+  return useQuery({
+    queryKey: ["mixes", "published"],
+    queryFn: async (): Promise<MixOffer[]> => {
+      if (!isSupabaseConfigured) return [];
+      const { data, error } = await supabase
+        .from("mix_offers")
+        .select("*")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true });
+      if (error) {
+        if (missingTable(error.message)) return [];
+        throw error;
+      }
+      return data as MixOffer[];
     },
   });
 }
@@ -207,6 +227,43 @@ export function useDeleteProductPage() {
     onSuccess: (_data, productId) => {
       void queryClient.invalidateQueries({ queryKey: ["admin-product-pages"] });
       void queryClient.invalidateQueries({ queryKey: ["product-page", productId] });
+    },
+  });
+}
+
+// ------------------------------------------------------------- mix offers
+export function useAdminMixes() {
+  return useQuery({
+    queryKey: ["admin-mixes"],
+    queryFn: async (): Promise<MixOffer[]> => {
+      const { data, error } = await supabase.from("mix_offers").select("*").order("sort_order", { ascending: true });
+      if (error) {
+        if (missingTable(error.message)) return [];
+        throw error;
+      }
+      return data as MixOffer[];
+    },
+  });
+}
+
+export type MixInput = Omit<MixOffer, "id" | "created_at" | "updated_at"> & { id?: string };
+
+export function useSaveMix() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: MixInput): Promise<MixOffer> => {
+      const { id, ...row } = input;
+      const query = id
+        ? supabase.from("mix_offers").update(row).eq("id", id).select("*")
+        : supabase.from("mix_offers").insert(row).select("*");
+      const { data, error } = await query;
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("not saved (permission)");
+      return data[0] as MixOffer;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-mixes"] });
+      void queryClient.invalidateQueries({ queryKey: ["mixes"] });
     },
   });
 }

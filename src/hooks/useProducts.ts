@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { sanitizeSearchTerm } from "@/lib/utils";
 import { FALLBACK_PRODUCTS } from "@/data/fallback";
@@ -57,8 +57,13 @@ export function useProducts(filters: ProductFilters = {}) {
   });
 }
 
-export function useProduct(slug: string | undefined) {
-  return useQuery({
+/**
+ * One product page's query, shared by the page and by the cards that link to
+ * it: a card prefetches it on pointer-enter / finger-down / focus, so the page
+ * usually opens with its data already in the cache (dz-cod-store #106).
+ */
+export function productQueryOptions(slug: string | undefined) {
+  return queryOptions({
     queryKey: ["product", slug],
     enabled: Boolean(slug),
     queryFn: async (): Promise<Product | null> => {
@@ -75,4 +80,14 @@ export function useProduct(slug: string | undefined) {
       return data as Product | null;
     },
   });
+}
+
+export function useProduct(slug: string | undefined) {
+  return useQuery(productQueryOptions(slug));
+}
+
+/** Warm the product page's data for a card about to be clicked. */
+export function usePrefetchProduct() {
+  const queryClient = useQueryClient();
+  return (slug: string) => void queryClient.prefetchQuery(productQueryOptions(slug));
 }

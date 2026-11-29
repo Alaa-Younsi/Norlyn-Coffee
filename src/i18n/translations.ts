@@ -1,4 +1,8 @@
-import { adminTranslations } from "./translations.admin";
+// TYPE-only: the admin strings (~53 KB) are not in the storefront bundle — the
+// lazy AdminApp chunk merges them in with `mergeTranslations()` before its
+// first render. Their keys still belong to TranslationKey and to the parity
+// check below.
+import type { adminTranslations } from "./translations.admin";
 import { siteTranslations } from "./translations.site";
 import { builderTranslations } from "./translations.builder";
 import { carrierTranslations } from "./translations.carrier";
@@ -727,18 +731,40 @@ const core = {
  * Split across modules purely to keep the files readable — the parity check
  * below still covers every key from every module.
  */
-export const translations = {
-  fr: { ...core.fr, ...adminTranslations.fr, ...siteTranslations.fr, ...builderTranslations.fr, ...carrierTranslations.fr },
-  ar: { ...core.ar, ...adminTranslations.ar, ...siteTranslations.ar, ...builderTranslations.ar, ...carrierTranslations.ar },
-  en: { ...core.en, ...adminTranslations.en, ...siteTranslations.en, ...builderTranslations.en, ...carrierTranslations.en },
-};
+type Admin = typeof adminTranslations;
+type Merged<L extends "fr" | "ar" | "en"> = (typeof core)[L] &
+  Admin[L] &
+  (typeof siteTranslations)[L] &
+  (typeof builderTranslations)[L] &
+  (typeof carrierTranslations)[L];
 
 // FR is the reference: every other language must carry every one of its keys.
-export type TranslationKey = keyof typeof translations.fr;
+export type TranslationKey = keyof Merged<"fr">;
 
 // These two lines fail to compile the moment AR or EN drifts from FR — that is
 // the only thing stopping a missing key from shipping as `undefined` on screen.
-const _arCheck: Record<TranslationKey, string> = translations.ar;
-const _enCheck: Record<TranslationKey, string> = translations.en;
+type MissingIn<L extends "ar" | "en"> = Exclude<TranslationKey, keyof Merged<L>>;
+const _arCheck: [MissingIn<"ar">] extends [never] ? true : MissingIn<"ar"> = true;
+const _enCheck: [MissingIn<"en">] extends [never] ? true : MissingIn<"en"> = true;
 void _arCheck;
 void _enCheck;
+
+type Dict = Record<string, string>;
+
+/**
+ * Everything but the admin strings, which arrive with the admin chunk (see
+ * mergeTranslations). Typed as the full key set: an admin key read on the
+ * storefront is a bug the admin pages never reach.
+ */
+export const translations = {
+  fr: { ...core.fr, ...siteTranslations.fr, ...builderTranslations.fr, ...carrierTranslations.fr },
+  ar: { ...core.ar, ...siteTranslations.ar, ...builderTranslations.ar, ...carrierTranslations.ar },
+  en: { ...core.en, ...siteTranslations.en, ...builderTranslations.en, ...carrierTranslations.en },
+} as unknown as { fr: Record<TranslationKey, string>; ar: Record<TranslationKey, string>; en: Record<TranslationKey, string> };
+
+/** Called once by the lazy admin chunk, before it renders anything. */
+export function mergeTranslations(extra: { fr: Dict; ar: Dict; en: Dict }): void {
+  Object.assign(translations.fr, extra.fr);
+  Object.assign(translations.ar, extra.ar);
+  Object.assign(translations.en, extra.en);
+}

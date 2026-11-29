@@ -53,8 +53,28 @@ export function EspressoLoop({
   // flag inside an effect.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
+  // The film is fetched only when the frame comes near the screen (it sits
+  // under the product details): 2.9 MB of video on every product page was the
+  // single biggest cost for a visitor arriving from an ad on mobile data.
+  // Until then the poster stands in — same picture, same box.
+  const frameRef = useRef<HTMLDivElement>(null);
+  // (no IntersectionObserver at all = a very old browser: just load it)
+  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNear(true);
+        io.disconnect();
+      }
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+
   const ambient = !reducedMotion && !saveData;
-  const showFilm = ambient && failedSrc !== src;
+  const showFilm = ambient && near && failedSrc !== src;
 
   // Autoplay policies read `muted` off the element, and React sets it as a
   // property rather than an attribute — so a video that mounted before the
@@ -101,6 +121,7 @@ export function EspressoLoop({
 
   return (
     <div
+      ref={frameRef}
       className={cn(
         "relative min-h-[20rem] overflow-hidden rounded-3xl border border-line bg-panel",
         className,

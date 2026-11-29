@@ -107,6 +107,11 @@
          loading: it is the boot screen's only image and both the pre-React
          shell and <SplashScreen> draw it -->
     <link rel="preload" as="image" href="/images/norlyn-logo.webp" fetchpriority="high" />
+    <!-- Open the database connection while the app's code is still downloading:
+         the product, the pixel list and the delivery prices are its first
+         requests (pre-launch audit: ~0.3 s on a product page from an ad).
+         %VITE_SUPABASE_URL% is filled in by Vite at build time. -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
 
     <!--
       Site face: Fraunces — a warm, high-contrast old-style serif with a true

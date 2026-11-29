@@ -246,10 +246,12 @@ function Variants3D({ products }: { products: Product[] }) {
                     <dt className="text-[10px] uppercase tracking-[0.28em] text-muted">
                       {t("variants.intensity")}
                     </dt>
-                    <dd
-                      className="mt-1.5 flex items-center gap-2.5"
-                      aria-label={level !== null ? String(level) : `${beans}/5`}
-                    >
+                    <dd className="mt-1.5">
+                      <span
+                        role="img"
+                        className="flex items-center gap-2.5"
+                        aria-label={level !== null ? String(level) : `${beans}/5`}
+                      >
                       {level !== null && (
                         <span className="font-display text-2xl leading-none tabular-nums" style={{ color: accent }} dir="ltr">
                           {level}
@@ -257,6 +259,7 @@ function Variants3D({ products }: { products: Product[] }) {
                       )}
                       {/* a phone's third of a row holds the number OR the beans */}
                       <span className={level !== null ? "max-sm:hidden" : undefined}>{beanRow}</span>
+                      </span>
                     </dd>
                   </div>
                   <div className="border-s border-line px-4 py-4">

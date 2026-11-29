@@ -58,12 +58,15 @@ function packsOnlyDoc(fromPage?: OffersData): PageDoc {
           ...offers.data,
           unitLabel: { fr: "boîte", ar: "علبة", en: "box" },
           ...fromPage,
-          // a narrow column: always the compact list, no heading, no extra button
+          // a narrow column: always the compact list, no heading. The button
+          // adds the chosen offer to the cart, so a coffret can share one
+          // order with a capsule mix (the form below orders it on its own).
           style: "list",
           eyebrow: {},
           title: {},
           subtitle: {},
-          cta: {},
+          cta: { fr: "Ajouter au panier", ar: "أضف إلى السلة", en: "Add to cart" },
+          ctaTarget: "cart",
         },
       } as Block,
       { ...checkout, ...tight, pad: "md", data: { ...checkout.data, style: "card", showSummary: false } } as Block,
@@ -292,7 +295,8 @@ export function Product() {
                   // no printed number and no bean value (a flavour assortment): say nothing rather than 0/5
                   <dd className="mt-2 font-display text-2xl">—</dd>
                 ) : (
-                <dd className="mt-1.5 flex items-center gap-1" aria-label={level !== null ? String(level) : `${beans}/5`}>
+                <dd className="mt-1.5">
+                <span role="img" className="flex items-center gap-1" aria-label={level !== null ? String(level) : `${beans}/5`}>
                   {level !== null && (
                     <span className="me-1.5 font-display text-2xl leading-none tabular-nums" style={{ color: titleAccent }} dir="ltr">
                       {level}
@@ -317,6 +321,7 @@ export function Product() {
                       />
                     </svg>
                   ))}
+                </span>
                 </dd>
                 )}
               </div>

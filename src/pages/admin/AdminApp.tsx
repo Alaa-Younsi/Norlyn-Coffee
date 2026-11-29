@@ -1,4 +1,6 @@
 import { Route, Routes } from "react-router-dom";
+import { mergeTranslations } from "@/i18n/translations";
+import { adminTranslations } from "@/i18n/translations.admin";
 import { AuthProvider } from "@/hooks/useAuth";
 import { AdminLogin } from "./AdminLogin";
 import { AdminLayout } from "./AdminLayout";
@@ -24,6 +26,10 @@ import { AdminStoreLedger } from "./StoreLedger";
 import { AdminPacks } from "./Packs";
 import { AdminPackEditor } from "./PackEditor";
 import { AdminProductPages, AdminProductPageEditor } from "./ProductPages";
+
+// the admin's own strings join the dictionary before any admin screen renders
+// (they are kept out of the storefront bundle — see translations.ts)
+mergeTranslations(adminTranslations);
 
 /** Lazy-loaded as one chunk — admin code never ships to shoppers. */
 export function AdminApp() {

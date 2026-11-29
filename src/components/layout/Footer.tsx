@@ -5,7 +5,7 @@ import { MorivaLogo } from "@/components/brand/Logos";
 import { Mascot } from "@/components/mascot/Mascot";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { CONTACT_EMAIL, CONTACT_EMAIL_HREF, CONTACT_LOCATION } from "@/lib/contact";
-import { LEGAL_DOCS, LEGAL_ORDER } from "@/data/legal";
+import { LEGAL_ORDER, LEGAL_TITLES } from "@/data/legalMeta";
 
 /**
  * The end of every page: espresso black and gold, the Moriva box itself,
@@ -115,7 +115,7 @@ export function Footer() {
             {LEGAL_ORDER.map((slug) => (
               <li key={slug}>
                 <Link to={`/legal/${slug}`} className="transition-colors hover:text-on-shade">
-                  {LEGAL_DOCS[slug].title[lang]}
+                  {LEGAL_TITLES[slug][lang]}
                 </Link>
               </li>
             ))}

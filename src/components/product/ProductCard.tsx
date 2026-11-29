@@ -9,6 +9,7 @@ import { pickLang } from "@/lib/localized";
 import { intensityBeans, mixedIntensities, printedIntensity } from "@/lib/intensity";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/db";
+import { usePrefetchProduct } from "@/hooks/useProducts";
 
 /** A roasted bean, for the intensity scale. */
 function Bean({ filled, color }: { filled: boolean; color: string }) {
@@ -42,6 +43,8 @@ function Bean({ filled, color }: { filled: boolean; color: string }) {
  */
 export function ProductCard({ product }: { product: Product }) {
   const { t, lang } = useLanguage();
+  const prefetch = usePrefetchProduct();
+  const warm = () => prefetch(product.slug);
   const name = pickLang(lang, product.name_fr, product.name_ar, product.name_en);
   const image = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0];
   const out = product.stock <= 0;
@@ -57,7 +60,13 @@ export function ProductCard({ product }: { product: Product }) {
     // The tilt rides a WRAPPER: GSAP writes its own inline transform for the
     // lean, and the hover lift is a class — one property, two owners otherwise.
     <div data-tilt="6" className="h-full">
-      <Link to={`/product/${product.slug}`} className="group flex h-full flex-col">
+      <Link
+        to={`/product/${product.slug}`}
+        onPointerEnter={warm}
+        onPointerDown={warm}
+        onFocus={warm}
+        className="group flex h-full flex-col"
+      >
         <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-panel-2/50 transition-colors duration-500 group-hover:bg-panel-2/80">
           {/* the pool of light, in the pack's own colour */}
           <div

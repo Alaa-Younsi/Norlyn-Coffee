@@ -89,7 +89,7 @@ const page: PageDoc = {
         ),
         items: [
           { slug: OFFERS[0], badge: none, note: t("L'essentiel pour commencer", "الأساسي للبداية", "The essentials to start"), highlight: false },
-          { slug: OFFERS[1], badge: t("Le plus populaire", "الأكثر طلباً", "Most popular"), note: t("60 capsules à partager… ou pas", "60 كبسولة للمشاركة… أو لا", "60 capsules to share… or not"), highlight: true },
+          { slug: OFFERS[1], badge: t("Le plus populaire", "الأكثر طلباً", "Most popular"), note: t("80 capsules à partager… ou pas", "80 كبسولة للمشاركة… أو لا", "80 capsules to share… or not"), highlight: true },
           { slug: OFFERS[2], badge: t("Meilleure offre", "أفضل عرض", "Best deal"), note: t("Le meilleur prix par coffret", "أفضل سعر للعلبة", "The best price per box"), highlight: false },
         ],
         preselect: OFFERS[1],

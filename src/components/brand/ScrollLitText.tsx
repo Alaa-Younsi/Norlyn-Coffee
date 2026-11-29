@@ -22,7 +22,7 @@ export function ScrollLitText({ text, className }: { text: string; className?: s
     const el = ref.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
-      const split = SplitText.create(el, { type: "words", wordsClass: "fx-lit" });
+      const split = SplitText.create(el, { type: "words", wordsClass: "fx-lit", aria: "none" });
       gsap.fromTo(
         split.words,
         { "--lit": 0 },

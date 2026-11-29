@@ -43,8 +43,17 @@ interface SplashState {
   lift: () => void;
 }
 
+/**
+ * Only the landing boots behind the curtain. Every other first page — a
+ * product page opened from an ad, above all — is an ordinary document with
+ * nothing to measure, so a curtain there was pure waiting (pre-launch audit,
+ * Nov 29 2026: it alone pushed the product page's LCP past 5 s on mobile).
+ * The index.html shell still shows the mark until React mounts.
+ */
+const bootsOnLanding = typeof window === "undefined" || window.location.pathname === "/";
+
 export const useSplashStore = create<SplashState>()((set) => ({
-  open: true,
+  open: bootsOnLanding,
   holds: [],
   arm: () => set({ open: true }),
   hold: (key) =>

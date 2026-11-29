@@ -171,8 +171,8 @@ export function Header() {
               type="button"
               onClick={openCart}
               className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-ink ps-3.5 pe-4 text-bg transition-transform duration-300 hover:-translate-y-0.5"
-              aria-label={`${t("nav.cart")} (${count})`}
             >
+              <span className="sr-only">{t("nav.cart")}</span>
               <CoffeeBagIcon size={16} />
               <span className="relative h-5 min-w-3 overflow-hidden font-display text-sm tabular-nums leading-5">
                 <AnimatePresence mode="popLayout" initial={false}>

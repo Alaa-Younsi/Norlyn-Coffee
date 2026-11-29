@@ -85,7 +85,7 @@ export function ReviewsSection() {
                 <div className="fx-stamp bg-[#f7f0e4]">
                   <div className="relative border border-dashed border-[#2b1d16]/15 p-6 text-[#2b1d16]">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex gap-0.5 text-[#a97c37]" aria-label={`${review.stars}/5`}>
+                      <div role="img" className="flex gap-0.5 text-[#a97c37]" aria-label={`${review.stars}/5`}>
                         {Array.from({ length: 5 }, (_, k) => (
                           <Star
                             key={k}
@@ -106,7 +106,7 @@ export function ReviewsSection() {
                     <blockquote className="mt-3 font-display text-lg leading-relaxed">
                       “{review.review_text}”
                     </blockquote>
-                    <figcaption className="mt-5 text-sm font-semibold tracking-wide text-[#2b1d16]/60">
+                    <figcaption className="mt-5 text-sm font-semibold tracking-wide text-[#2b1d16]/75">
                       — {review.client_name}
                     </figcaption>
                   </div>

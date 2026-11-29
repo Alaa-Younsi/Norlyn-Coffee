@@ -18,7 +18,10 @@ import type { Lang } from "@/types/db";
  * so the contact details exist in one place only.
  */
 
-export type LegalSlug = "mentions-legales" | "confidentialite" | "conditions-de-vente" | "cookies";
+import { LEGAL_TITLES, type LegalSlug } from "./legalMeta";
+
+// slugs, order and titles live in ./legalMeta (the footer imports only those)
+export { LEGAL_ORDER, isLegalSlug, type LegalSlug } from "./legalMeta";
 
 export interface LegalSection {
   h: string;
@@ -35,13 +38,12 @@ export interface LegalDoc {
 /** date of the current wording, shown on every page */
 export const LEGAL_UPDATED = "2026-11-13";
 
-export const LEGAL_ORDER: LegalSlug[] = ["mentions-legales", "conditions-de-vente", "confidentialite", "cookies"];
 
 export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
   /* ------------------------------------------------------------- notice */
   "mentions-legales": {
     slug: "mentions-legales",
-    title: { fr: "Mentions légales", ar: "الإشعارات القانونية", en: "Legal notice" },
+    title: LEGAL_TITLES["mentions-legales"],
     intro: {
       fr: "Les informations qui identifient l’éditeur de ce site et ses prestataires techniques.",
       ar: "المعلومات التي تعرّف بناشر هذا الموقع ومزوّديه التقنيين.",
@@ -177,7 +179,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
   /* ------------------------------------------------------ terms of sale */
   "conditions-de-vente": {
     slug: "conditions-de-vente",
-    title: { fr: "Conditions générales de vente", ar: "الشروط العامة للبيع", en: "Terms of sale" },
+    title: LEGAL_TITLES["conditions-de-vente"],
     intro: {
       fr: "Les règles qui s’appliquent à chaque commande passée sur ce site, conformément à la loi n° 18-05 du 10 mai 2018 relative au commerce électronique.",
       ar: "القواعد المطبقة على كل طلب يتم عبر هذا الموقع، وفقاً للقانون رقم 18-05 المؤرخ في 10 ماي 2018 المتعلق بالتجارة الإلكترونية.",
@@ -363,7 +365,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
   /* ------------------------------------------------------------ privacy */
   confidentialite: {
     slug: "confidentialite",
-    title: { fr: "Politique de confidentialité", ar: "سياسة الخصوصية", en: "Privacy policy" },
+    title: LEGAL_TITLES.confidentialite,
     intro: {
       fr: "Quelles données nous recueillons, pourquoi, combien de temps, et comment exercer vos droits — conformément à la loi n° 18-07 du 10 juin 2018.",
       ar: "ما هي المعطيات التي نجمعها، ولماذا، وإلى متى، وكيف تمارسون حقوقكم — طبقاً للقانون رقم 18-07 المؤرخ في 10 جوان 2018.",
@@ -514,7 +516,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
   /* ------------------------------------------------------------ cookies */
   cookies: {
     slug: "cookies",
-    title: { fr: "Politique de cookies", ar: "سياسة ملفات تعريف الارتباط", en: "Cookie policy" },
+    title: LEGAL_TITLES.cookies,
     intro: {
       fr: "Ce que ce site enregistre sur votre appareil, et ce qu’il mesure.",
       ar: "ما يحفظه هذا الموقع على جهازكم، وما يقيسه.",
@@ -588,6 +590,3 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
   },
 };
 
-export function isLegalSlug(value: string | undefined): value is LegalSlug {
-  return !!value && value in LEGAL_DOCS;
-}

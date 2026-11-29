@@ -55,7 +55,7 @@ export function useRevealOnScroll(ref: RefObject<HTMLElement | null>, deps: unkn
         tween.kill();
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass their own re-run keys as `deps` (spread below); the rule cannot follow a spread array
   }, [ref, ...deps]);
 }
 
@@ -108,7 +108,7 @@ export function useFadeUp(ref: RefObject<HTMLElement | null>, deps: unknown[] = 
       // visible — this hook must never be the reason something isn't on screen
       gsap.set(items, { clearProps: "opacity,transform" });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass their own re-run keys as `deps` (spread below); the rule cannot follow a spread array
   }, [ref, ...deps]);
 }
 
@@ -168,7 +168,7 @@ export function useTiltCards(ref: RefObject<HTMLElement | null>, deps: unknown[]
     });
 
     return () => cleanups.forEach((off) => off());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass their own re-run keys as `deps` (spread below); the rule cannot follow a spread array
   }, [ref, ...deps]);
 }
 
@@ -240,7 +240,7 @@ export function useParallaxItems(ref: RefObject<HTMLElement | null>, deps: unkno
         tween.kill();
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass their own re-run keys as `deps` (spread below); the rule cannot follow a spread array
   }, [ref, ...deps]);
 }
 

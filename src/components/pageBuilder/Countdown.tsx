@@ -38,7 +38,7 @@ function useClock(data: CountdownData, key: string) {
   // preview restarts the clock (the evergreen start stays remembered)
   const target = useMemo(
     () => resolveTarget(data, key),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only these three fields move the target; the whole `data` object changes identity on every editor keystroke (title, style…) and would reset the clock
     [data.mode, data.until, data.hours, key],
   );
   const [now, setNow] = useState(() => Date.now());

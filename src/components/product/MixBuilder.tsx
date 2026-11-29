@@ -14,29 +14,10 @@ import { dbSize } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/store/cart";
 import type { MixOffer, MixSize, Product } from "@/types/db";
+import { addToMix, mixSaving, mixTotal, rebalanceMix } from "@/lib/mix";
+import type { MixCounts } from "@/lib/mix";
 
-type Counts = Record<string, number>;
 type Text = { fr?: string; ar?: string; en?: string } | null | undefined;
-
-const sum = (c: Counts) => Object.values(c).reduce((a, b) => a + b, 0);
-
-/**
- * keep the mix at exactly `n` boxes. The page's own capsule is the filler:
- * it takes the extra boxes when the size grows, and gives them back first
- * when it shrinks — the capsules the shopper picked by hand are kept.
- */
-function rebalance(counts: Counts, n: number, focus: string, order: string[]): Counts {
-  const next = { ...counts };
-  let total = sum(next);
-  if (total < n) next[focus] = (next[focus] ?? 0) + (n - total);
-  for (const id of [focus, ...order.filter((x) => x !== focus).reverse()]) {
-    total = sum(next);
-    if (total <= n) break;
-    const cut = Math.min(next[id] ?? 0, total - n);
-    next[id] = (next[id] ?? 0) - cut;
-  }
-  return next;
-}
 
 /**
  * The capsule mix (0033): pick a size (6 / 8 / 10 boxes), then fill it with
@@ -58,27 +39,21 @@ export function MixBuilder({ mix, catalogue, focus }: { mix: MixOffer; catalogue
 
   const initialSize = (sizes.find((s) => s.highlight) ?? sizes[0])?.n ?? 0;
   const [n, setN] = useState(initialSize);
-  const [counts, setCounts] = useState<Counts>(() => ({ [focus.id]: initialSize }));
+  const [counts, setCounts] = useState<MixCounts>(() => ({ [focus.id]: initialSize }));
   const [added, setAdded] = useState(false);
 
-  const total = sum(counts);
+  const total = mixTotal(counts);
   const complete = total === n && n > 0;
   const size: MixSize | undefined = sizes.find((s) => s.n === n);
-  const rate = sizes[0] ? sizes[0].price / sizes[0].n : 0;
   const tx = (text: Text) => pickLang(lang, text?.fr ?? "", text?.ar ?? "", text?.en ?? null);
 
   const chooseSize = (next: number) => {
     setN(next);
-    setCounts((c) => rebalance(c, next, focus.id, order));
+    setCounts((c) => rebalanceMix(c, next, focus.id, order));
   };
 
-  const plus = (id: string) =>
-    setCounts((c) => {
-      if (sum(c) < n) return { ...c, [id]: (c[id] ?? 0) + 1 };
-      // full: borrow a box from the page's own capsule, so the mix stays complete
-      if (id !== focus.id && (c[focus.id] ?? 0) > 0) return { ...c, [focus.id]: c[focus.id] - 1, [id]: (c[id] ?? 0) + 1 };
-      return c;
-    });
+  // full: borrows a box from the page's own capsule, so the mix stays complete
+  const plus = (id: string) => setCounts((c) => addToMix(c, id, n, focus.id));
   const minus = (id: string) => setCounts((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) - 1) }));
 
   const chosen = products.filter((p) => (counts[p.id] ?? 0) > 0);
@@ -148,8 +123,7 @@ export function MixBuilder({ mix, catalogue, focus }: { mix: MixOffer; catalogue
         <div role="radiogroup" aria-label={t("mix.step1")} className="grid grid-cols-3 gap-2.5">
           {sizes.map((s) => {
             const active = s.n === n;
-            const was = Math.round(rate * s.n);
-            const saving = was > s.price ? was - s.price : 0;
+            const saving = mixSaving(sizes, s);
             const badge = tx(s.badge);
             return (
               <button

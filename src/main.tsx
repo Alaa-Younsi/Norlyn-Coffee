@@ -53,6 +53,22 @@ const queryClient = new QueryClient({
 // module has downloaded its import graph the browser has already restored the
 // old position and drawn a frame at it. See the comment above that script.
 
+// A deploy while a shopper's tab is open: the next lazy page asks for a chunk
+// (or its CSS) that no longer exists. ErrorBoundary covers a failed module;
+// Vite reports failed PRELOADS here instead — reload once, with the same
+// cooldown flag, so the tab picks up the new build rather than breaking.
+window.addEventListener("vite:preloadError", (event) => {
+  try {
+    const last = Number(sessionStorage.getItem("norlyn-chunk-reload-at") ?? 0);
+    if (Date.now() - last < 15_000) return;
+    sessionStorage.setItem("norlyn-chunk-reload-at", String(Date.now()));
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary>

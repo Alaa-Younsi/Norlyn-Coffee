@@ -73,13 +73,36 @@ export function MetaPixelProvider({ children }: { children: ReactNode }) {
     trackEvent(fresh, "page_view");
   }, [active, pathname]);
 
+  /*
+    A visitor arriving from an ad lands straight on a product (or checkout)
+    page, and that page fires ViewContent / InitiateCheckout as soon as ITS
+    data is in — often before the pixel list has come back from the database.
+    Dropping those would under-count exactly the traffic the campaign pays
+    for, so while the list is still loading, events wait here and are sent
+    the moment the pixels are known. (Once loaded, an empty match — the admin,
+    a page no pixel targets — drops them as before.)
+  */
+  const waiting = useRef<{ key: PixelEventKey; params?: PixelParams; eventId?: string }[]>([]);
+  const pixelsLoading = pixels === undefined;
+
   const track = useCallback(
     (key: PixelEventKey, params?: PixelParams, eventId?: string) => {
-      if (active.length === 0) return;
+      if (active.length === 0) {
+        if (pixelsLoading && !isAdmin && waiting.current.length < 20) waiting.current.push({ key, params, eventId });
+        return;
+      }
       trackEvent(active, key, params, eventId);
     },
-    [active],
+    [active, pixelsLoading, isAdmin],
   );
+
+  // flush after the PageView effect above, so the order Meta sees is the real one
+  useEffect(() => {
+    if (active.length === 0 || waiting.current.length === 0) return;
+    const queued = waiting.current;
+    waiting.current = [];
+    for (const e of queued) trackEvent(active, e.key, e.params, e.eventId);
+  }, [active]);
 
   // Routes call this from an effect whose deps are recreated each render —
   // without the value comparison it is an infinite re-render loop.

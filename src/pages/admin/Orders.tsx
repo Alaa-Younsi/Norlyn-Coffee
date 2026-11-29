@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Download, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Download, RefreshCw, Search, Send, Trash2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Price } from "@/components/ui/Price";
@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/Field";
 import { DeleteAllOrdersModal } from "@/components/admin/DeleteAllOrdersModal";
 import { StatusBadge } from "./components/StatusBadge";
 import { ordersQueryOptions, ORDERS_LIMIT, useUpdateOrderStatus } from "@/hooks/useOrders";
+import { useCarrierStatusLabel, useSendToCarrier, useShipParcels, useSyncParcels } from "@/hooks/useCarrier";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { exportOrders } from "@/lib/exportOrders";
 import { supabase } from "@/lib/supabase";
@@ -75,6 +76,46 @@ export function AdminOrders() {
   }, [results]);
 
   const allRows = useMemo(() => STATUSES.flatMap((s) => byStatus[s]), [byStatus]);
+
+  // ---- ECOTRACK: bulk send / pickup / refresh (unfiltered by the search box)
+  const everyRow = useMemo(() => results.flatMap((r) => r.data ?? []), [results]);
+  const toSend = everyRow.filter((o) => o.status === "confirmed" && !o.tracking);
+  const toShip = everyRow.filter((o) => o.tracking && o.carrier_status === "prete_a_expedier");
+  const tracked = everyRow.some((o) => o.tracking);
+  const sendMany = useSendToCarrier();
+  const shipMany = useShipParcels();
+  const syncAll = useSyncParcels();
+  const [carrierMsg, setCarrierMsg] = useState<string | null>(null);
+  const report = (list: { ok: boolean; error?: string; id: string }[]) => {
+    const ko = list.filter((r) => !r.ok);
+    const head = t("carrier.result").replace("{ok}", String(list.length - ko.length)).replace("{ko}", String(ko.length));
+    const numberOf = (id: string) => everyRow.find((o) => o.id === id)?.order_number ?? id;
+    setCarrierMsg([head, ...ko.slice(0, 5).map((r) => `${numberOf(r.id)} — ${r.error ?? ""}`)].join("\n"));
+  };
+  const runChunks = async (ids: string[], fn: (chunk: string[]) => Promise<{ results: { ok: boolean; error?: string; id: string }[] }>) => {
+    const all: { ok: boolean; error?: string; id: string }[] = [];
+    for (let i = 0; i < ids.length; i += 25) all.push(...(await fn(ids.slice(i, i + 25))).results);
+    report(all);
+  };
+  // the carrier's statuses refresh by themselves when the desk opens (at most every 10 min)
+  const synced = useRef(false);
+  useEffect(() => {
+    if (synced.current || !tracked) return;
+    synced.current = true;
+    let last = 0;
+    try {
+      last = Number(localStorage.getItem("ecotrack-last-sync") ?? 0);
+    } catch {
+      /* private mode */
+    }
+    if (Date.now() - last < 10 * 60_000) return;
+    try {
+      localStorage.setItem("ecotrack-last-sync", String(Date.now()));
+    } catch {
+      /* private mode */
+    }
+    syncAll.mutate(undefined);
+  }, [tracked, syncAll]);
   const totalUnfiltered = results.reduce((sum, r) => sum + (r.data?.length ?? 0), 0);
   const anyLoading = results.some((r) => r.isLoading);
 
@@ -107,6 +148,33 @@ export function AdminOrders() {
               className="w-56 rounded-full border border-line bg-panel py-2 text-sm ps-9 pe-4 text-ink placeholder:text-muted/70 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
           </div>
+          {toSend.length > 0 && (
+            <Button
+              size="sm"
+              disabled={sendMany.isPending}
+              onClick={() => void runChunks(toSend.map((o) => o.id), (ids) => sendMany.mutateAsync({ ids }))}
+            >
+              <Send size={15} />
+              {t("carrier.sendConfirmed")} ({toSend.length})
+            </Button>
+          )}
+          {toShip.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={shipMany.isPending}
+              onClick={() => void runChunks(toShip.map((o) => o.id), (ids) => shipMany.mutateAsync(ids))}
+            >
+              <Truck size={15} />
+              {t("carrier.shipAll")} ({toShip.length})
+            </Button>
+          )}
+          {tracked && (
+            <Button size="sm" variant="ghost" disabled={syncAll.isPending} onClick={() => syncAll.mutate(undefined)}>
+              <RefreshCw size={15} className={syncAll.isPending ? "animate-spin" : undefined} />
+              {t("carrier.syncAll")}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -136,6 +204,15 @@ export function AdminOrders() {
           onConfirm={() => deleteAll.mutate()}
           onClose={() => setConfirmDelete(false)}
         />
+      )}
+
+      {carrierMsg && (
+        <div className="mt-4 flex items-start justify-between gap-3 whitespace-pre-line rounded-xl border border-line bg-panel-2/60 px-4 py-2.5 text-sm">
+          <span>{carrierMsg}</span>
+          <button type="button" onClick={() => setCarrierMsg(null)} className="cursor-pointer text-muted hover:text-ink" aria-label="×">
+            ×
+          </button>
+        </div>
       )}
 
       {search && allRows.length === 0 && !anyLoading && (
@@ -249,6 +326,7 @@ export function AdminOrders() {
                               {order.customer_phone}
                             </p>
                             <p className="text-sm text-muted">{order.wilaya}</p>
+                            <ParcelChip order={order} />
                             <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/60 pt-2">
                               <span className="text-xs text-muted">{formatDate(order.created_at, lang)}</span>
                               <OrderStatusPicker
@@ -285,6 +363,7 @@ export function AdminOrders() {
                                   >
                                     {order.order_number}
                                   </Link>
+                                  <ParcelChip order={order} />
                                 </td>
                                 <td className="px-5 py-3">{order.customer_name}</td>
                                 <td className="px-5 py-3" dir="ltr">
@@ -349,4 +428,24 @@ function OrderStatusPicker({
       </Select>
     </div>
   );
+}
+
+/** the parcel's state at ECOTRACK, under the order number */
+function ParcelChip({ order }: { order: Order }) {
+  const label = useCarrierStatusLabel();
+  if (order.tracking) {
+    return (
+      <span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
+        <Truck size={11} className="text-brand" />
+        <span dir="ltr" className="font-mono">
+          {order.tracking}
+        </span>
+        · {label(order.carrier_status)}
+      </span>
+    );
+  }
+  if (order.carrier_error) {
+    return <span className="mt-1 block max-w-[16rem] truncate text-[11px] text-red-400">{order.carrier_error}</span>;
+  }
+  return null;
 }

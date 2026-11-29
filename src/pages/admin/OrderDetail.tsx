@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { Panel } from "@/components/ui/Panel";
 import { Select } from "@/components/ui/Field";
 import { StatusBadge } from "./components/StatusBadge";
+import { CarrierPanel } from "@/components/admin/CarrierPanel";
 import { useOrder, useUpdateOrderStatus } from "@/hooks/useOrders";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -95,6 +96,8 @@ export function AdminOrderDetail() {
           </div>
         </Panel>
       </div>
+
+      <CarrierPanel order={order} />
 
       <Panel className="mt-5 p-6">
         <h2 className="font-display text-xl">{t("admin.orders.items")}</h2>

@@ -1,6 +1,7 @@
 import { adminTranslations } from "./translations.admin";
 import { siteTranslations } from "./translations.site";
 import { builderTranslations } from "./translations.builder";
+import { carrierTranslations } from "./translations.carrier";
 
 const core = {
   fr: {
@@ -727,9 +728,9 @@ const core = {
  * below still covers every key from every module.
  */
 export const translations = {
-  fr: { ...core.fr, ...adminTranslations.fr, ...siteTranslations.fr, ...builderTranslations.fr },
-  ar: { ...core.ar, ...adminTranslations.ar, ...siteTranslations.ar, ...builderTranslations.ar },
-  en: { ...core.en, ...adminTranslations.en, ...siteTranslations.en, ...builderTranslations.en },
+  fr: { ...core.fr, ...adminTranslations.fr, ...siteTranslations.fr, ...builderTranslations.fr, ...carrierTranslations.fr },
+  ar: { ...core.ar, ...adminTranslations.ar, ...siteTranslations.ar, ...builderTranslations.ar, ...carrierTranslations.ar },
+  en: { ...core.en, ...adminTranslations.en, ...siteTranslations.en, ...builderTranslations.en, ...carrierTranslations.en },
 };
 
 // FR is the reference: every other language must carry every one of its keys.

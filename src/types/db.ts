@@ -84,6 +84,14 @@ export interface Order {
   created_at: string;
   /** set once, by claim_order_notification() — see the notify edge function */
   notified_at?: string | null;
+  /** 0025 — ECOTRACK parcel (absent before that migration runs) */
+  carrier?: string | null;
+  tracking?: string | null;
+  carrier_status?: string | null;
+  carrier_note?: string | null;
+  carrier_error?: string | null;
+  carrier_sent_at?: string | null;
+  carrier_synced_at?: string | null;
   order_items?: OrderItem[];
 }
 

@@ -10,6 +10,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import type { TranslationKey } from "@/i18n/translations";
 import { useProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
+import { mixedIntensities, printedIntensity } from "@/lib/intensity";
 import { useSeo } from "@/hooks/useSeo";
 import { useTiltCards } from "@/hooks/useScrollFX";
 import { pickLang } from "@/lib/localized";
@@ -30,7 +31,22 @@ const SORTS: Array<{ value: Sort; labelKey: TranslationKey }> = [
   { value: "priceDesc", labelKey: "shop.sortPriceDesc" },
 ];
 
-function sortProducts(products: Product[], sort: Sort): Product[] {
+/**
+ * The default order follows the range itself: the bio espressos (the
+ * intensities) first, the flavoured capsules below them — category by
+ * category in their admin order, the intensities from the softest printed
+ * number to the boldest, assortment boxes after everything (a 4-column grid keeps its rows whole).
+ */
+function rangeOrder(products: Product[], categoryRank: Map<string, number>): Product[] {
+  const rank = (p: Product) => (mixedIntensities(p.slug) ? 1000 : (categoryRank.get(p.category_id ?? "") ?? 99));
+  const within = (p: Product) => printedIntensity(p.slug) ?? 50;
+  return products
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => rank(a.p) - rank(b.p) || within(a.p) - within(b.p) || a.i - b.i)
+    .map(({ p }) => p);
+}
+
+function sortProducts(products: Product[], sort: Sort, categoryRank: Map<string, number>): Product[] {
   const list = [...products];
   const intensity = (p: Product) => p.intensity ?? 0;
   switch (sort) {
@@ -43,7 +59,7 @@ function sortProducts(products: Product[], sort: Sort): Product[] {
     case "priceDesc":
       return list.sort((a, b) => b.price - a.price);
     default:
-      return list;
+      return rangeOrder(list, categoryRank);
   }
 }
 
@@ -64,7 +80,11 @@ export function Shop() {
     search: search || undefined,
     categoryId: categoryId || undefined,
   });
-  const sorted = useMemo(() => sortProducts(products ?? [], sort), [products, sort]);
+  const categoryRank = useMemo(
+    () => new Map((categories ?? []).map((c, i) => [c.id, c.sort_order ?? i])),
+    [categories],
+  );
+  const sorted = useMemo(() => sortProducts(products ?? [], sort, categoryRank), [products, sort, categoryRank]);
 
   // the bar takes the header's place when the header slides away
   const headerHidden = useHeaderStore((state) => state.hidden);

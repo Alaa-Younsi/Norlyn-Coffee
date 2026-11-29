@@ -205,9 +205,9 @@ export function Product() {
     setTimeout(() => setAdded(false), 1600);
   };
 
-  const beans = intensityBeans(product.slug, product.intensity);
-  const level = printedIntensity(product.slug);
-  const mixed = mixedIntensities(product.slug);
+  const beans = intensityBeans(product);
+  const level = printedIntensity(product);
+  const mixed = mixedIntensities(product);
   const related = (allProducts ?? []).filter((p) => p.id !== product.id).slice(0, 4);
 
   return (
@@ -278,6 +278,9 @@ export function Product() {
                       {mixed.join(" · ")}
                     </span>
                   </dd>
+                ) : level === null && product.intensity === null ? (
+                  // no printed number and no bean value (a flavour assortment): say nothing rather than 0/5
+                  <dd className="mt-2 font-display text-2xl">—</dd>
                 ) : (
                 <dd className="mt-1.5 flex items-center gap-1" aria-label={level !== null ? String(level) : `${beans}/5`}>
                   {level !== null && (

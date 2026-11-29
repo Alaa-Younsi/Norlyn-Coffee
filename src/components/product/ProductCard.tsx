@@ -46,9 +46,9 @@ export function ProductCard({ product }: { product: Product }) {
   const image = [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0];
   const out = product.stock <= 0;
   const accent = product.accent_color ?? "#b08439";
-  const beans = intensityBeans(product.slug, product.intensity);
-  const level = printedIntensity(product.slug);
-  const mixed = mixedIntensities(product.slug);
+  const beans = intensityBeans(product);
+  const level = printedIntensity(product);
+  const mixed = mixedIntensities(product);
   // the raw pack colour lights the plinth; the beans need one that reads on the page
   const tone = useSurfaceTone();
   const beanColor = readableAccent(accent, tone);

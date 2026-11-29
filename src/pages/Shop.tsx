@@ -38,8 +38,10 @@ const SORTS: Array<{ value: Sort; labelKey: TranslationKey }> = [
  * number to the boldest, assortment boxes after everything (a 4-column grid keeps its rows whole).
  */
 function rangeOrder(products: Product[], categoryRank: Map<string, number>): Product[] {
-  const rank = (p: Product) => (mixedIntensities(p.slug) ? 1000 : (categoryRank.get(p.category_id ?? "") ?? 99));
-  const within = (p: Product) => printedIntensity(p.slug) ?? 50;
+  const cat = (p: Product) => categoryRank.get(p.category_id ?? "") ?? 99;
+  // boxes sold by the offer (coffrets) close the grid, each after its own range
+  const rank = (p: Product) => (p.packs_only || mixedIntensities(p) ? 1000 + cat(p) : cat(p));
+  const within = (p: Product) => printedIntensity(p) ?? 50;
   return products
     .map((p, i) => ({ p, i }))
     .sort((a, b) => rank(a.p) - rank(b.p) || within(a.p) - within(b.p) || a.i - b.i)

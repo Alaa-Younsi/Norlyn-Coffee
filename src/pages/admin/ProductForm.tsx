@@ -15,6 +15,7 @@ import { compressImage } from "@/lib/image";
 import { deleteUploadedImage } from "@/lib/upload";
 import { invalidateProduct } from "@/lib/queryCache";
 import { cn, slugify } from "@/lib/utils";
+import { intensityLevels, parseIntensityLevels } from "@/lib/intensity";
 import type { Lang, Product, ProductImage, ProductStatus } from "@/types/db";
 
 interface FormState {
@@ -32,6 +33,7 @@ interface FormState {
   category_id: string;
   stock: string;
   intensity: string;
+  intensity_levels: string;
   dosage: string;
   accent_color: string;
   video_url: string;
@@ -55,6 +57,7 @@ const EMPTY: FormState = {
   category_id: "",
   stock: "0",
   intensity: "",
+  intensity_levels: "",
   dosage: "",
   accent_color: "#b08439",
   video_url: "",
@@ -87,6 +90,8 @@ function toFormState(product: Product): FormState {
     category_id: product.category_id ?? "",
     stock: String(product.stock),
     intensity: product.intensity !== null ? String(product.intensity) : "",
+    // the numbers the shop shows today, fallback included, so a first save keeps them
+    intensity_levels: intensityLevels(product).join(", "),
     dosage: product.dosage ?? "",
     accent_color: product.accent_color ?? "#b08439",
     video_url: product.video_url ?? "",
@@ -164,6 +169,7 @@ export function ProductForm() {
       productId={isNew ? null : (id as string)}
       initial={product ? toFormState(product) : EMPTY}
       packsOnlyKnown={Boolean(product && "packs_only" in product)}
+      levelsKnown={Boolean(product && "intensity_levels" in product)}
       initialImages={
         product ? [...(product.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order) : []
       }
@@ -181,12 +187,15 @@ function ProductFormInner({
   productId,
   initial,
   packsOnlyKnown,
+  levelsKnown,
   initialImages,
 }: {
   productId: string | null;
   initial: FormState;
   /** the row came back with the 0023 column, so it is safe to write */
   packsOnlyKnown: boolean;
+  /** the row came back with the 0029 column */
+  levelsKnown: boolean;
   initialImages: ProductImage[];
 }) {
   const isNew = productId === null;
@@ -309,6 +318,10 @@ function ProductFormInner({
         // only sent once it matters: before migration 0023 the column doesn't
         // exist, and an unknown column would fail every product save
         ...(form.packs_only || packsOnlyKnown ? { packs_only: form.packs_only } : {}),
+        // same rule: before 0029 the column doesn't exist
+        ...(levelsKnown || (isNew && form.intensity_levels.trim())
+          ? { intensity_levels: parseIntensityLevels(form.intensity_levels) }
+          : {}),
         status: form.status,
       };
       if (!payload.name_fr || !Number.isFinite(payload.price) || payload.price < 0) {
@@ -474,7 +487,16 @@ function ProductFormInner({
                 ))}
               </Select>
             </FieldWrapper>
-            <FieldWrapper label={t("admin.form.intensity")}>
+            <FieldWrapper label={t("admin.form.intensityLevels")} hint={t("admin.form.intensityLevelsHint")}>
+              <Input
+                value={form.intensity_levels}
+                onChange={(e) => set("intensity_levels", e.target.value)}
+                placeholder="13   ·   8, 10, 11, 13"
+                inputMode="numeric"
+                dir="ltr"
+              />
+            </FieldWrapper>
+            <FieldWrapper label={t("admin.form.intensity")} hint={t("admin.form.intensityHint")}>
               <Input type="number" min="0" max="100" value={form.intensity} onChange={(e) => set("intensity", e.target.value)} />
             </FieldWrapper>
             <FieldWrapper label={t("admin.form.dosage")}>

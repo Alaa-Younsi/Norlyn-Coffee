@@ -117,9 +117,9 @@ function Variants3D({ products }: { products: Product[] }) {
     ? t("about.machines.text")
     : pickLang(lang, product.description_fr, product.description_ar, product.description_en);
   const accent = readableAccent(product.accent_color, theme);
-  const beans = intensityBeans(product.slug, product.intensity);
+  const beans = intensityBeans(product);
   // the number printed on the box — the one shoppers compare
-  const level = printedIntensity(product.slug);
+  const level = printedIntensity(product);
 
   // the intensity scale, drawn once and reused
   const beanRow = (

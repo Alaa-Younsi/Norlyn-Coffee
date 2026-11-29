@@ -52,6 +52,8 @@ export interface Product {
   stock: number;
   style_code: string | null;
   intensity: number | null;
+  /** 0029 — the number(s) printed on the box; several = an assortment */
+  intensity_levels?: number[] | null;
   dosage: string | null;
   accent_color: string | null;
   colors: string[];

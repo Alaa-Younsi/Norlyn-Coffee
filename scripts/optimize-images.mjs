@@ -201,6 +201,9 @@ const MAP = [
   [F.boite("album2.png"), "life/range-table", "photo"],
   // the Coffret Mixte Intensités, open on the marble counter (square)
   [F.boite("coffret-mixte.png"), "life/coffret-mixte", "photo"],
+  // the Coffret Mixte Saveurs, front and back (square)
+  [F.boite("coffret-saveurs-front.png"), "life/coffret-saveurs-front", "photo"],
+  [F.boite("coffret-saveurs-back.png"), "life/coffret-saveurs-back", "photo"],
   [F.boite("WhatsApp Image 2026-06-23 at 3.48.02 PM (3).jpeg"), "life/range-fan", "photo"],
   [F.boite("WhatsApp Image 2026-06-23 at 3.48.02 PM (4).jpeg"), "life/range-capsules", "photo"],
   [F.boite("album6.png"), "life/aluminium-macro", "photo"],

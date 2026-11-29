@@ -70,7 +70,7 @@ export function AdminCategories() {
   };
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.nav.categories")}</h1>
 
       <Panel className="mt-6 p-6">
@@ -115,7 +115,7 @@ export function AdminCategories() {
                     className="h-11 w-11 shrink-0 rounded-lg border border-line object-cover"
                   />
                 ) : (
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-dashed border-line text-[10px] text-muted">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-dashed border-line text-[0.75rem] text-muted">
                     {t("admin.categories.noImage")}
                   </div>
                 )}
@@ -238,7 +238,7 @@ function CategoryEditRow({ category, onClose }: { category: Category; onClose: (
               className="h-16 w-16 rounded-lg border border-line object-cover"
             />
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-line text-[10px] text-muted">
+            <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-line text-[0.75rem] text-muted">
               {t("admin.categories.noImage")}
             </div>
           )}

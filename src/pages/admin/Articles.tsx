@@ -150,7 +150,7 @@ export function AdminArticles() {
   };
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-3xl">{t("admin.articles.title")}</h1>
         {!draft && (

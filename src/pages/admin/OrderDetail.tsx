@@ -22,7 +22,7 @@ export function AdminOrderDetail() {
   if (!order) return <p className="text-muted">{t("confirm.notFound")}</p>;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <Link to="/admin/orders" className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand">
         <ChevronLeft size={15} className="rtl:rotate-180" />
         {t("common.back")}
@@ -118,12 +118,12 @@ export function AdminOrderDetail() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate">
                   {item.mix_offer_id && (
-                    <span className="me-2 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+                    <span className="me-2 rounded-full bg-brand/15 px-2 py-0.5 text-[0.75rem] font-semibold uppercase tracking-wider text-brand">
                       {t("mix.badge")}
                     </span>
                   )}
                   {item.pack_id && (
-                    <span className="me-2 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
+                    <span className="me-2 rounded-full bg-brand/15 px-2 py-0.5 text-[0.75rem] font-semibold uppercase tracking-wider text-brand">
                       {t("pb.pack")}
                     </span>
                   )}

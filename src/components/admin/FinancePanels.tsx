@@ -194,7 +194,7 @@ export function CostCard({
         <span className="shrink-0 text-end">
           <Price value={total} className={cn("block font-semibold tabular-nums", total === 0 && "text-amber-500")} />
           {margin !== null && (
-            <span className={cn("block text-[11px] tabular-nums", margin < 0 ? "text-red-400" : "text-muted")} dir="ltr">
+            <span className={cn("block text-[0.75rem] tabular-nums", margin < 0 ? "text-red-400" : "text-muted")} dir="ltr">
               {sellLabel ?? tx(tri("marge", "margin", "الهامش"))} {(margin * 100).toFixed(0)} %
             </span>
           )}

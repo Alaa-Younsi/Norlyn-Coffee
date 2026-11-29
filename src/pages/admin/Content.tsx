@@ -81,7 +81,7 @@ export function AdminContent() {
   const { t } = useLanguage();
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.content.title")}</h1>
       <SlidesSection />
       <VideoSlotsSection />
@@ -108,7 +108,7 @@ function VideoSlotsSection() {
       <h2 className="font-display text-2xl">{t("admin.content.videos")}</h2>
       <p className="mt-1 max-w-xl text-sm text-muted">{t("admin.content.videosHint")}</p>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {VIDEO_SLOTS.map((slot) => {
           const row = videos?.[slot.slot];
           const shipped = videoSlotFallback(slot);

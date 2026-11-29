@@ -34,7 +34,7 @@ export function ThemePanel({ theme, onChange }: { theme: Theme; onChange: (t: Th
                     <span className="m-2 flex-1 rounded-md" style={{ background: p.surface }} />
                     <span className="my-3 me-2 w-4 rounded-full" style={{ background: p.accent }} />
                   </span>
-                  <span className="block px-2 py-1.5 text-[11px] font-medium">{tx(PRESET_LABEL[key])}</span>
+                  <span className="block px-2 py-1.5 text-[0.75rem] font-medium">{tx(PRESET_LABEL[key])}</span>
                 </button>
               );
             })}

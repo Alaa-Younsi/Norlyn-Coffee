@@ -158,16 +158,16 @@ function MixCard({ mix, catalogue }: { mix: MixOffer; catalogue: Product[] }) {
           return (
             <div key={i} className="grid items-end gap-2 rounded-xl border border-line p-3 sm:grid-cols-[5rem_7rem_1fr_1fr_1fr_auto_auto]">
               <label className="block">
-                <span className="mb-1 block text-[10px] uppercase tracking-wider text-muted">{tx(tri("Boîtes", "Boxes", "علب"))}</span>
+                <span className="mb-1 block text-[0.75rem] uppercase tracking-wider text-muted">{tx(tri("Boîtes", "Boxes", "علب"))}</span>
                 <Input type="number" min="1" value={r.n} onChange={(e) => setSize(i, { n: e.target.value })} />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[10px] uppercase tracking-wider text-muted">{tx(tri("Prix total (DA)", "Total price (DA)", "السعر الكلي"))}</span>
+                <span className="mb-1 block text-[0.75rem] uppercase tracking-wider text-muted">{tx(tri("Prix total (DA)", "Total price (DA)", "السعر الكلي"))}</span>
                 <Input type="number" min="1" value={r.price} onChange={(e) => setSize(i, { price: e.target.value })} />
               </label>
               {(["fr", "ar", "en"] as const).map((l) => (
                 <label key={l} className="block">
-                  <span className="mb-1 block text-[10px] uppercase tracking-wider text-muted">
+                  <span className="mb-1 block text-[0.75rem] uppercase tracking-wider text-muted">
                     {tx(tri("Ruban", "Ribbon", "شريط"))} · {l}
                   </span>
                   <Input

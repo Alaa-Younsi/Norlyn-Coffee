@@ -99,7 +99,7 @@ export function AdminActivity() {
   const never = t("admin.activity.never");
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.activity.title")}</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">{t("admin.activity.subtitle")}</p>
 
@@ -122,7 +122,7 @@ export function AdminActivity() {
                 <span className="truncate text-sm font-medium" dir="ltr">
                   {member.email}
                 </span>
-                <span className="shrink-0 rounded-full bg-panel-2 px-2 py-0.5 text-[11px] text-muted">
+                <span className="shrink-0 rounded-full bg-panel-2 px-2 py-0.5 text-[0.75rem] text-muted">
                   {member.is_owner
                     ? t("admin.account.owner")
                     : member.active

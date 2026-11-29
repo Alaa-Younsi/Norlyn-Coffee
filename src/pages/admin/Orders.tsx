@@ -435,7 +435,7 @@ function ParcelChip({ order }: { order: Order }) {
   const label = useCarrierStatusLabel();
   if (order.tracking) {
     return (
-      <span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
+      <span className="mt-1 flex items-center gap-1.5 text-[0.75rem] text-muted">
         <Truck size={11} className="text-brand" />
         <span dir="ltr" className="font-mono">
           {order.tracking}
@@ -445,7 +445,7 @@ function ParcelChip({ order }: { order: Order }) {
     );
   }
   if (order.carrier_error) {
-    return <span className="mt-1 block max-w-[16rem] truncate text-[11px] text-red-400">{order.carrier_error}</span>;
+    return <span className="mt-1 block max-w-[16rem] truncate text-[0.75rem] text-red-400">{order.carrier_error}</span>;
   }
   return null;
 }

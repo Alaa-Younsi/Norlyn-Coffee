@@ -3,6 +3,8 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react
 import { AnimatePresence, motion } from "framer-motion";
 import { LogOut, Menu, ShieldAlert, Store, X } from "lucide-react";
 import { AdminToasts } from "@/components/admin/AdminToast";
+import { FloatingBeans } from "@/components/effects/FloatingBeans";
+import { RichControlsContext } from "@/components/ui/uiSkin";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminProfile } from "@/hooks/useAdminProfile";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -129,16 +131,22 @@ export function AdminLayout() {
   return (
     // h-dvh + overflow-hidden, NOT min-h-screen: with a scrolling window a
     // 300-row orders table drags the whole sidebar up out of view.
-    <div className="flex h-dvh overflow-hidden bg-bg">
-      <aside className="hidden h-full w-64 shrink-0 flex-col overflow-hidden border-e border-line bg-panel p-5 lg:flex">
+    <RichControlsContext.Provider value={true}>
+    <div className="admin-shell flex h-dvh overflow-hidden bg-bg">
+      <aside className="admin-sidebar hidden h-full w-[17rem] shrink-0 flex-col overflow-hidden border-e border-line p-5 lg:flex">
         <SidebarContent
           sections={visibleSections}
           onSignOut={() => void signOut()}
         />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center justify-between border-b border-line bg-panel px-4 py-3 lg:hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {/* the storefront's drifting beans + a warm glow, held still behind
+            the scrolling page (outside <main>, so they never scroll away) */}
+        <div className="admin-backdrop pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <FloatingBeans count={18} seed={21} />
+        </div>
+        <div className="relative z-[1] flex shrink-0 items-center justify-between border-b border-line bg-panel/95 px-4 py-3 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
             className="-m-2 p-2 cursor-pointer"
@@ -149,8 +157,10 @@ export function AdminLayout() {
           <img src="/images/norlyn-logo.webp" alt="Norlyn" className="norlyn-logo h-7 w-auto" />
           <QuickToggles />
         </div>
-        <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
-          <Outlet />
+        <main ref={mainRef} className="admin-main relative z-[1] min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 xl:px-10 xl:py-10">
+          <div className="mx-auto w-full max-w-[1680px]">
+            <Outlet />
+          </div>
         </main>
       </div>
 
@@ -169,7 +179,7 @@ export function AdminLayout() {
               aria-label={t("common.close")}
             />
             <motion.aside
-              className="absolute top-0 flex h-full w-72 flex-col overflow-hidden border-e border-line bg-panel p-5 start-0"
+              className="admin-sidebar absolute top-0 flex h-full w-72 flex-col overflow-hidden border-e border-line p-5 start-0"
               // physical offsets don't auto-flip with dir — branch explicitly
               initial={{ x: dir === "rtl" ? "100%" : "-100%" }}
               animate={{ x: 0 }}
@@ -193,6 +203,7 @@ export function AdminLayout() {
         )}
       </AnimatePresence>
     </div>
+    </RichControlsContext.Provider>
   );
 }
 
@@ -241,7 +252,7 @@ function SidebarContent({
           the wordmark and the footer (sign-out) out of reach. min-h-0 is the
           whole trick — a flex child defaults to min-height:auto and refuses to
           shrink below its content. */}
-      <nav className="mt-8 min-h-0 flex-1 space-y-1 overflow-y-auto">
+      <nav className="mt-7 min-h-0 flex-1 space-y-0.5 overflow-y-auto ps-2 pe-1">
         {sections.map((section) => (
           <NavLink
             key={section.key}
@@ -250,14 +261,14 @@ function SidebarContent({
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors",
+                "admin-nav-link relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors",
                 isActive
-                  ? "bg-brand/12 font-semibold text-brand"
-                  : "text-muted hover:bg-panel-2 hover:text-ink",
+                  ? "is-active bg-linear-to-r from-brand/20 via-brand/8 to-transparent font-semibold text-brand rtl:bg-linear-to-l"
+                  : "text-muted hover:bg-panel-2/80 hover:text-ink",
               )
             }
           >
-            <section.icon size={17} strokeWidth={1.8} />
+            <section.icon size={18} strokeWidth={1.8} className="shrink-0" />
             {t(section.labelKey)}
           </NavLink>
         ))}

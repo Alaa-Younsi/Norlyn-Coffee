@@ -14,7 +14,7 @@ export function AdminSettings() {
   const { data: settings } = useStoreSettings();
 
   return (
-    <div className="max-w-md">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.nav.settings")}</h1>
       {!settings ? (
         <p className="mt-6 text-sm text-muted">{t("common.loading")}</p>
@@ -63,6 +63,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
   return (
     <Panel className="mt-6 p-6">
       <form onSubmit={submit} className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
         <FieldWrapper label={t("admin.settings.shippingFee")}>
           <Input
             type="number"
@@ -80,6 +81,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
             placeholder="—"
           />
         </FieldWrapper>
+        </div>
         <p className="text-xs text-muted">{t("admin.settings.freeShipHint")}</p>
         {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
         <Button type="submit" disabled={saveMutation.isPending}>

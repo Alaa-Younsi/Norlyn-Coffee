@@ -82,9 +82,11 @@ export function AdminAccount() {
   };
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.account.title")}</h1>
 
+      <div className="grid items-start gap-x-6 xl:grid-cols-2">
+      <div>
       <Panel className="mt-6 p-6">
         <dl className="space-y-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2">
@@ -151,7 +153,9 @@ export function AdminAccount() {
         </form>
       </Panel>
 
+      </div>
       <NotificationPrefsPanel userId={session?.user.id} defaultEmail={email} />
+      </div>
     </div>
   );
 }

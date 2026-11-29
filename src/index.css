@@ -725,3 +725,204 @@ html[data-pb-light] header .norlyn-logo {
 [dir="rtl"] .select-chevron {
   background-position: left 0.9rem center;
 }
+
+/* ==========================================================================
+   Admin skin (Nov 29 2026) — everything below is scoped to `.admin-shell`
+   (AdminLayout), so the storefront never changes. The shared primitives
+   carry hook classes for it: Panel → .ui-panel, Input/Select/Textarea →
+   .ui-field, FieldWrapper's label → .ui-label.
+   ========================================================================== */
+
+/* larger reading sizes: the utilities read these vars, so every `text-xs` /
+   `text-sm` inside the admin grows without touching a single component */
+.admin-shell {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1.0625rem;
+}
+
+/* the page builder's preview is the STOREFRONT: back to its own sizes, and
+   every rule below skips it (`:not(.storefront-preview *)`) */
+.admin-shell .storefront-preview {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 1rem;
+}
+
+/* warm glow behind the page (the beans sit on top of it) */
+.admin-backdrop {
+  background:
+    radial-gradient(70% 45% at 85% -10%, rgb(var(--c-brand) / 0.09), transparent 70%),
+    radial-gradient(60% 40% at 0% 110%, rgb(var(--c-brand) / 0.07), transparent 70%);
+}
+
+/* sidebar: deeper panel with a gold edge light */
+.admin-sidebar {
+  background:
+    linear-gradient(180deg, rgb(var(--c-brand) / 0.05), transparent 30%),
+    rgb(var(--c-panel));
+}
+.admin-nav-link.is-active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -0.5rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 999px;
+  background: rgb(var(--c-brand));
+  box-shadow: 0 0 12px rgb(var(--c-brand) / 0.6);
+}
+
+/* page titles: bigger */
+.admin-main h1.font-display {
+  font-size: 2.375rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+@media (max-width: 639px) {
+  .admin-main h1.font-display {
+    font-size: 1.875rem;
+  }
+}
+
+/* cards: opaque (no backdrop blur over moving beans = no per-frame repaint),
+   a soft top light, a gold-tinted hairline and real depth */
+.admin-shell .ui-panel:not(.storefront-preview *) {
+  background:
+    linear-gradient(180deg, rgb(var(--c-panel-2) / 0.7), rgb(var(--c-panel)) 9rem),
+    rgb(var(--c-panel));
+  border-color: rgb(var(--c-brand) / 0.16);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.045),
+    0 1px 0 rgb(0 0 0 / 0.35),
+    0 28px 60px -34px rgb(0 0 0 / 0.85);
+  backdrop-filter: none;
+}
+.admin-shell .ui-panel .ui-panel:not(.storefront-preview *) {
+  background: rgb(var(--c-bg) / 0.35);
+  border-color: rgb(var(--c-line) / 0.9);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+
+/* fields: recessed wells, gold on hover, a glow on focus */
+.admin-shell .ui-field:not(.storefront-preview *) {
+  background-color: rgb(var(--c-bg) / 0.6);
+  border-color: rgb(var(--c-line));
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.admin-shell .ui-field:not(.storefront-preview *):hover:not(:focus):not(:disabled):not([readonly]) {
+  border-color: rgb(var(--c-brand) / 0.45);
+}
+.admin-shell .ui-field:not(.storefront-preview *):focus,
+.admin-shell .ui-field:not(.storefront-preview *)[aria-expanded="true"] {
+  background-color: rgb(var(--c-bg) / 0.85);
+  border-color: rgb(var(--c-brand));
+  box-shadow:
+    0 0 0 3px rgb(var(--c-brand) / 0.16),
+    inset 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.admin-shell .ui-field:not(.storefront-preview *)[readonly] {
+  opacity: 0.7;
+}
+.admin-shell .ui-label:not(.storefront-preview *) {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgb(var(--c-ink) / 0.86);
+}
+/* the date picker icon follows the theme instead of a black glyph */
+.admin-shell input[type="date"]::-webkit-calendar-picker-indicator,
+.admin-shell input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.75) sepia(0.6) saturate(3) hue-rotate(5deg);
+  cursor: pointer;
+}
+
+/* checkboxes & radios: gold, rounded, with a drawn tick */
+:where(.admin-shell) input[type="checkbox"]:not(.sr-only):not(.storefront-preview *),
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1.5px solid rgb(var(--c-muted) / 0.6);
+  border-radius: 0.375rem;
+  background: rgb(var(--c-bg) / 0.6);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *) {
+  border-radius: 999px;
+}
+:where(.admin-shell) input[type="checkbox"]:not(.sr-only):not(.storefront-preview *):hover,
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *):hover {
+  border-color: rgb(var(--c-brand));
+}
+:where(.admin-shell) input[type="checkbox"]:not(.sr-only):not(.storefront-preview *):focus-visible,
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--c-brand) / 0.25);
+}
+:where(.admin-shell) input[type="checkbox"]:not(.sr-only):not(.storefront-preview *):checked {
+  background: rgb(var(--c-brand));
+  border-color: rgb(var(--c-brand));
+}
+:where(.admin-shell) input[type="checkbox"]:not(.sr-only):not(.storefront-preview *):checked::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.3rem;
+  border-left: 2px solid rgb(var(--c-bg));
+  border-bottom: 2px solid rgb(var(--c-bg));
+  transform: translateY(-1px) rotate(-45deg);
+}
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *):checked {
+  border-color: rgb(var(--c-brand));
+}
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *):checked::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--c-brand));
+}
+:where(.admin-shell) input[type="checkbox"]:not(.sr-only):not(.storefront-preview *):disabled,
+:where(.admin-shell) input[type="radio"]:not(.sr-only):not(.storefront-preview *):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* tables: a tinted header band, brighter labels */
+.admin-shell table:not(.storefront-preview *) thead tr {
+  background: rgb(var(--c-panel-2) / 0.55);
+}
+.admin-shell table:not(.storefront-preview *) thead th {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgb(var(--c-ink) / 0.62);
+}
+
+/* the dropdown list opens with a short lift */
+.ui-dropdown-pop {
+  animation: dropdown-in 0.14s ease-out;
+}
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-dropdown-pop {
+    animation: none;
+  }
+}

@@ -76,7 +76,7 @@ export function AdminReviews() {
   };
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.nav.reviews")}</h1>
 
       <Panel className="mt-6 p-6">
@@ -107,7 +107,7 @@ export function AdminReviews() {
         </form>
       </Panel>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 grid items-start gap-3 lg:grid-cols-2">
         {(reviews ?? []).map((review) => (
           <Panel key={review.id} className="flex items-start gap-4 p-5">
             <div className="min-w-0 flex-1">

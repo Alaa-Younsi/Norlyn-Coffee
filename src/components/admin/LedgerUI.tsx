@@ -178,7 +178,7 @@ export function StatTile({
           {delta.toFixed(1)} %
         </p>
       )}
-      {hint && <p className="mt-1 text-[11px] leading-snug text-muted">{hint}</p>}
+      {hint && <p className="mt-1 text-[0.75rem] leading-snug text-muted">{hint}</p>}
     </Panel>
   );
 }
@@ -279,7 +279,7 @@ function RatioTile({
           {delta.toFixed(1)} %
         </p>
       )}
-      {hint && <p className="mt-1 text-[11px] leading-snug text-muted">{hint}</p>}
+      {hint && <p className="mt-1 text-[0.75rem] leading-snug text-muted">{hint}</p>}
     </Panel>
   );
 }

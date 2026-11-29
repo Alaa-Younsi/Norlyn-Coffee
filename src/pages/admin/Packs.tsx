@@ -104,14 +104,14 @@ export function AdminPacks() {
                 <div className="absolute start-3 top-3 flex gap-1.5">
                   <span
                     className={cn(
-                      "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                      "rounded-full px-2.5 py-1 text-[0.75rem] font-semibold",
                       pack.status === "published" ? "bg-emerald-950 text-emerald-300" : "bg-panel text-muted",
                     )}
                   >
                     {pack.status === "published" ? tx(tri("En ligne", "Live", "منشور")) : tx(tri("Brouillon", "Draft", "مسودة"))}
                   </span>
                   {ended && (
-                    <span className="rounded-full bg-red-950 px-2.5 py-1 text-[11px] font-semibold text-red-300">
+                    <span className="rounded-full bg-red-950 px-2.5 py-1 text-[0.75rem] font-semibold text-red-300">
                       {tx(tri("Terminé", "Ended", "منتهٍ"))}
                     </span>
                   )}

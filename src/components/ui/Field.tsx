@@ -6,9 +6,11 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
+import { Dropdown } from "./Dropdown";
+import { useRichControls } from "./uiSkin";
 
 const baseInput =
-  "w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition";
+  "ui-field w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition";
 
 interface FieldWrapperProps {
   label?: string;
@@ -22,7 +24,7 @@ interface FieldWrapperProps {
 export function FieldWrapper({ label, error, hint, children, className }: FieldWrapperProps) {
   return (
     <label className={cn("block", className)}>
-      {label && <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>}
+      {label && <span className="ui-label mb-1.5 block text-sm font-medium text-ink">{label}</span>}
       {children}
       {error ? (
         <span className="mt-1 block text-xs text-red-700 dark:text-red-300">{error}</span>
@@ -47,6 +49,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className, ...props }, ref) {
+    // the admin gets the styled list (same props, a real <select> underneath)
+    const rich = useRichControls();
+    if (rich) return <Dropdown ref={ref} className={className} {...props} />;
     // `select-chevron` (index.css) draws the arrow: with appearance-none and no
     // arrow, a dropdown reads as a plain text box nobody thinks to click
     return <select ref={ref} className={cn(baseInput, "appearance-none select-chevron cursor-pointer", className)} {...props} />;

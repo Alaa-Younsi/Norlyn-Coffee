@@ -385,7 +385,7 @@ function ProductFormInner({
       : null;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <Link
         to="/admin/products"
         className="inline-flex items-center gap-1 text-sm text-muted hover:text-brand"
@@ -605,7 +605,7 @@ function ProductFormInner({
             ))}
             <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-muted hover:border-brand hover:text-brand">
               <Upload size={18} />
-              <span className="text-[10px]">
+              <span className="text-[0.75rem]">
                 {uploading ? t("admin.form.uploading") : t("admin.form.upload")}
               </span>
               <input

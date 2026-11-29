@@ -41,7 +41,7 @@ export function AdminProductPages() {
               <div className="flex items-start justify-between gap-2">
                 <span
                   className={cn(
-                    "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                    "rounded-full px-2.5 py-1 text-[0.75rem] font-semibold",
                     page?.enabled ? "bg-emerald-950 text-emerald-300" : page ? "bg-panel-2 text-muted" : "bg-panel-2/60 text-muted/70",
                   )}
                 >

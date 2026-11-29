@@ -30,7 +30,7 @@ export function AdminMessages() {
   const rows = (messages ?? []).filter((m) => filter === "all" || m.status === filter);
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.messages.title")}</h1>
 
       {/* scrolls horizontally, never wraps: a wrapped row changes height between

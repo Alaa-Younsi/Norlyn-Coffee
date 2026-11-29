@@ -26,7 +26,7 @@ export function AdminDeliveryPrices() {
   });
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl">{t("admin.nav.delivery")}</h1>
         <EcotrackImport />

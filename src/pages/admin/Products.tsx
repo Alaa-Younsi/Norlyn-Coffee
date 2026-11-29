@@ -76,7 +76,7 @@ export function AdminProducts() {
                   )}
                   <span className="font-medium">{product.name_fr}</span>
                   {product.featured && (
-                    <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                    <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[0.75rem] font-semibold text-brand">
                       ★
                     </span>
                   )}

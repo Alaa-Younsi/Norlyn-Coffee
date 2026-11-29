@@ -136,7 +136,7 @@ export function AdminPixels() {
         : "admin.pixels.matchHintLanding";
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl">{t("admin.pixels.title")}</h1>

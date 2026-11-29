@@ -85,7 +85,7 @@ export function AdminTeam() {
   const workers = (profiles ?? []).filter((p) => !p.is_owner);
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <h1 className="font-display text-3xl">{t("admin.team.title")}</h1>
       <p className="mt-2 max-w-xl text-sm text-muted">{t("admin.team.subtitle")}</p>
 

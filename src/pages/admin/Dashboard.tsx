@@ -66,16 +66,16 @@ export function Dashboard() {
               {orders.slice(0, 8).map((order) => (
                 <tr key={order.id} className="border-b border-line/60 last:border-0 hover:bg-panel-2/50">
                   <td className="px-5 py-3">
-                    <Link to={`/admin/orders/${order.id}`} className="font-medium text-brand hover:underline" dir="ltr">
+                    <Link to={`/admin/orders/${order.id}`} className="whitespace-nowrap font-medium text-brand hover:underline" dir="ltr">
                       {order.order_number}
                     </Link>
                   </td>
                   <td className="px-5 py-3">{order.customer_name}</td>
-                  <td className="px-5 py-3">{formatPrice(Number(order.total))}</td>
+                  <td className="whitespace-nowrap px-5 py-3">{formatPrice(Number(order.total))}</td>
                   <td className="px-5 py-3">
                     <StatusBadge status={order.status} />
                   </td>
-                  <td className="px-5 py-3 text-muted">{formatDate(order.created_at, lang)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-muted">{formatDate(order.created_at, lang)}</td>
                 </tr>
               ))}
             </tbody>

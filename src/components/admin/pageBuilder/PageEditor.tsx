@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RichControlsContext } from "@/components/ui/uiSkin";
 import {
   Copy,
   Eye,
@@ -195,18 +196,21 @@ export function PageEditor({ doc, onChange, source, catalogue }: PageEditorProps
       </div>
       <div ref={previewRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3">
         <div
-          className="mx-auto overflow-hidden rounded-xl shadow-2xl ring-1 ring-line"
+          className="storefront-preview mx-auto overflow-hidden rounded-xl shadow-2xl ring-1 ring-line"
           style={{ width: deviceWidth, zoom }}
         >
-          <PageRenderer
-            doc={doc}
-            source={source}
-            catalogue={catalogue}
-            packs={adminPacks}
-            preview
-            selectedId={fullscreen ? null : selectedId}
-            onSelectBlock={fullscreen ? undefined : select}
-          />
+          {/* the storefront's own controls (native selects) — not the admin's */}
+          <RichControlsContext.Provider value={false}>
+            <PageRenderer
+              doc={doc}
+              source={source}
+              catalogue={catalogue}
+              packs={adminPacks}
+              preview
+              selectedId={fullscreen ? null : selectedId}
+              onSelectBlock={fullscreen ? undefined : select}
+            />
+          </RichControlsContext.Provider>
         </div>
       </div>
     </div>

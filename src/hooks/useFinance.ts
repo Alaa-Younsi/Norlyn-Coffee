@@ -1,6 +1,9 @@
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type {
+  AdSpend,
+  CostComponent,
   Expense,
   LedgerScope,
   Order,
@@ -257,3 +260,129 @@ export function useDeleteExpense() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["expenses"] }),
   });
 }
+
+/* ------------------------------------------------- cost sources (0037) */
+
+/** every cost source of one ledger; the page groups them by product */
+export function useCostComponents(scope: LedgerScope) {
+  return useQuery({
+    queryKey: ["cost-components", scope],
+    queryFn: async (): Promise<CostComponent[]> => {
+      const { data, error } = await supabase
+        .from("cost_components")
+        .select("*")
+        .eq("scope", scope)
+        .order("sort_order")
+        .order("created_at");
+      if (error) {
+        // before migration 0037: no sources yet, the page still works
+        if (/cost_components|schema cache/i.test(error.message)) return [];
+        throw error;
+      }
+      return (data ?? []) as CostComponent[];
+    },
+  });
+}
+
+/** the database re-sums the owner's total (trigger) — refresh both views */
+function useInvalidateCosts() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: ["cost-components"] });
+    void queryClient.invalidateQueries({ queryKey: ["product-costs"] });
+    void queryClient.invalidateQueries({ queryKey: ["store-products"] });
+  };
+}
+
+export function useSaveCostComponent() {
+  const invalidate = useInvalidateCosts();
+  return useMutation({
+    mutationFn: async (row: Partial<CostComponent> & Pick<CostComponent, "scope" | "label" | "amount">) => {
+      const { id, created_at: _c, ...values } = row;
+      void _c;
+      const query = id
+        ? supabase.from("cost_components").update(values).eq("id", id).select("id")
+        : supabase.from("cost_components").insert(values).select("id");
+      const { data, error } = await query;
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("not saved (permission)");
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteCostComponent() {
+  const invalidate = useInvalidateCosts();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase.from("cost_components").delete().eq("id", id).select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("not deleted (permission)");
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/* --------------------------------------------------- ad spend (0037) */
+
+export function useAdSpends(scope: LedgerScope) {
+  return useQuery({
+    queryKey: ["ad-spends", scope],
+    queryFn: async (): Promise<AdSpend[]> => {
+      const { data, error } = await supabase
+        .from("ad_spends")
+        .select("*")
+        .eq("scope", scope)
+        .order("starts_on", { ascending: false })
+        .limit(2000);
+      if (error) {
+        if (/ad_spends|schema cache/i.test(error.message)) return [];
+        throw error;
+      }
+      return (data ?? []) as AdSpend[];
+    },
+  });
+}
+
+export type AdSpendInput = Pick<AdSpend, "scope" | "label" | "platform" | "starts_on" | "ends_on" | "amount" | "currency" | "rate" | "notes"> & { id?: string };
+
+export function useSaveAdSpend() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...values }: AdSpendInput) => {
+      const query = id
+        ? supabase.from("ad_spends").update(values).eq("id", id).select("id")
+        : supabase.from("ad_spends").insert(values).select("id");
+      const { data, error } = await query;
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("not saved (permission)");
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["ad-spends"] }),
+  });
+}
+
+export function useDeleteAdSpend() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase.from("ad_spends").delete().eq("id", id).select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("not deleted (permission)");
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["ad-spends"] }),
+  });
+}
+
+/** components of a ledger grouped by owner id */
+export function useCostsByOwner(scope: LedgerScope) {
+  const { data } = useCostComponents(scope);
+  return useMemo(() => {
+    const map = new Map<string, CostComponent[]>();
+    for (const c of data ?? []) {
+      const key = (scope === "online" ? c.product_id : c.store_product_id) ?? "";
+      map.set(key, [...(map.get(key) ?? []), c]);
+    }
+    return map;
+  }, [data, scope]);
+}
+

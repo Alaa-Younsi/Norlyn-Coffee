@@ -206,6 +206,39 @@ export interface MetaPixel {
 /* ------------------------------------------------ business suite (0006) */
 
 export type LedgerScope = "online" | "store";
+
+/** 0037 — one source of a product's cost; the product's total = Σ sources */
+export interface CostComponent {
+  id: string;
+  scope: LedgerScope;
+  product_id: string | null;
+  store_product_id: string | null;
+  label: string;
+  amount: number;
+  sort_order: number;
+  created_at: string;
+}
+
+export type AdPlatform = "meta" | "tiktok" | "google" | "snapchat" | "influencer" | "other";
+export type AdCurrency = "DZD" | "USD" | "EUR";
+
+/** 0037 — a campaign's spend between two dates (spread evenly over its days) */
+export interface AdSpend {
+  id: string;
+  scope: LedgerScope;
+  label: string;
+  platform: AdPlatform;
+  starts_on: string;
+  ends_on: string;
+  amount: number;
+  currency: AdCurrency;
+  /** DA for 1 unit of currency (1 for DZD) */
+  rate: number;
+  amount_dzd: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
 export type StoreItemKind = "product" | "service";
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
 export type ExpenseCategory =

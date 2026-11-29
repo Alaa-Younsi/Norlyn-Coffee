@@ -184,8 +184,9 @@ export function StatTile({
 }
 
 /**
- * The eight-tile P&L header, ordered the way the money moves so it reads as a
- * statement instead of a tile hunt.
+ * The P&L header, ordered the way the money moves so it reads as a statement
+ * instead of a tile hunt: revenue → product costs → gross → advertising and
+ * expenses → NET, then the ratios that say whether the ads pay for themselves.
  */
 export function LedgerSummary({
   totals,
@@ -203,37 +204,36 @@ export function LedgerSummary({
         previous={previous?.revenue}
         hint={t("admin.fin.revenueHint")}
       />
+      <StatTile label={t("admin.fin.cogs")} value={totals.cogs} previous={previous?.cogs} invertDelta />
+      <StatTile label={t("admin.fin.gross")} value={totals.grossProfit} previous={previous?.grossProfit} negative />
       <StatTile
-        label={t("admin.fin.cogs")}
-        value={totals.cogs}
-        previous={previous?.cogs}
+        label={t("admin.fin.ads")}
+        value={totals.ads}
+        previous={previous?.ads}
         invertDelta
+        hint={t("admin.fin.adsHint")}
       />
-      <StatTile
-        label={t("admin.fin.gross")}
-        value={totals.grossProfit}
-        previous={previous?.grossProfit}
-        negative
+      <StatTile label={t("admin.fin.expenses")} value={totals.expenses} previous={previous?.expenses} invertDelta />
+      <StatTile label={t("admin.fin.net")} value={totals.netProfit} previous={previous?.netProfit} negative />
+      <StatTile label={t("admin.fin.netMargin")} value={totals.netMargin} percent />
+      <StatTile label={t("admin.fin.sales")} value={totals.salesCount} previous={previous?.salesCount} plain />
+      <RatioTile
+        label={t("admin.fin.roas")}
+        value={totals.roas}
+        previous={previous?.roas ?? null}
+        hint={t("admin.fin.roasHint")}
       />
-      <StatTile
-        label={t("admin.fin.expenses")}
-        value={totals.expenses}
-        previous={previous?.expenses}
-        invertDelta
-      />
-      <StatTile
-        label={t("admin.fin.net")}
-        value={totals.netProfit}
-        previous={previous?.netProfit}
-        negative
-      />
+      {totals.costPerOrder === null ? (
+        <RatioTile label={t("admin.fin.cpo")} value={null} previous={null} />
+      ) : (
+        <StatTile
+          label={t("admin.fin.cpo")}
+          value={totals.costPerOrder}
+          previous={previous?.costPerOrder ?? null}
+          invertDelta
+        />
+      )}
       <StatTile label={t("admin.fin.margin")} value={totals.margin} percent />
-      <StatTile
-        label={t("admin.fin.sales")}
-        value={totals.salesCount}
-        previous={previous?.salesCount}
-        plain
-      />
       <StatTile
         label={t("admin.fin.purchases")}
         value={totals.purchases}
@@ -242,6 +242,45 @@ export function LedgerSummary({
         hint={t("admin.fin.purchasesHint")}
       />
     </div>
+  );
+}
+
+/** "× 4,2" — a multiple, or a dash when there is nothing to divide by */
+function RatioTile({
+  label,
+  value,
+  previous,
+  hint,
+}: {
+  label: string;
+  value: number | null;
+  previous: number | null;
+  hint?: string;
+}) {
+  const delta = value !== null && previous ? ((value - previous) / Math.abs(previous)) * 100 : null;
+  return (
+    <Panel className="min-w-0 p-4">
+      <p className="text-xs uppercase tracking-wider text-muted">{label}</p>
+      <p
+        className={cn(
+          "mt-1.5 font-display text-xl font-semibold tabular-nums",
+          value !== null && value < 1 ? "text-red-700 dark:text-red-400" : "text-ink",
+        )}
+        dir="ltr"
+      >
+        {value === null ? "—" : `× ${value.toFixed(2)}`}
+      </p>
+      {delta !== null && (
+        <p
+          className={cn("mt-1 text-xs tabular-nums", delta >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}
+          dir="ltr"
+        >
+          {delta >= 0 ? "+" : ""}
+          {delta.toFixed(1)} %
+        </p>
+      )}
+      {hint && <p className="mt-1 text-[11px] leading-snug text-muted">{hint}</p>}
+    </Panel>
   );
 }
 

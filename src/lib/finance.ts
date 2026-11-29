@@ -1,3 +1,5 @@
+import type { AdSpend } from "@/types/db";
+
 /**
  * One pure aggregation engine, used by BOTH ledgers (/admin/finance for the
  * website, /admin/store for the counter). Each page maps its own rows into
@@ -118,9 +120,18 @@ export interface Totals {
   cogs: number;
   grossProfit: number;
   expenses: number;
+  /** advertising spend falling in the window (prorated by day) */
+  ads: number;
   netProfit: number;
   purchases: number;
+  /** gross margin: grossProfit / revenue */
   margin: number;
+  /** what is left of each dinar of revenue after EVERYTHING */
+  netMargin: number;
+  /** revenue earned per dinar of ads (null without ad spend) */
+  roas: number | null;
+  /** ad spend per order (null without orders or ads) */
+  costPerOrder: number | null;
   salesCount: number;
   itemsCount: number;
   averageBasket: number;
@@ -132,7 +143,9 @@ export interface Totals {
  *                 delivery, not margin).
  *   cogs        = Σ(unitCost × qty)
  *   grossProfit = revenue − cogs
- *   netProfit   = grossProfit − expenses
+ *   netProfit   = grossProfit − expenses − ads
+ *   ads         = each campaign's spend spread evenly over its days, so a
+ *                 range gets exactly the share of the days it covers
  *   purchases   is reported BESIDE netProfit, never inside it — stock bought
  *               today and sold next month would otherwise show as a loss this
  *               month and a windfall the next.
@@ -141,6 +154,7 @@ export function computeTotals(
   sales: SaleFact[],
   expenses: CostFact[],
   purchases: CostFact[],
+  ads: CostFact[] = [],
 ): Totals {
   let revenue = 0;
   let cogs = 0;
@@ -156,16 +170,22 @@ export function computeTotals(
 
   const expenseTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
   const purchaseTotal = purchases.reduce((sum, p) => sum + p.amount, 0);
+  const adTotal = ads.reduce((sum, a) => sum + a.amount, 0);
   const grossProfit = revenue - cogs;
+  const netProfit = grossProfit - expenseTotal - adTotal;
 
   return {
     revenue,
     cogs,
     grossProfit,
     expenses: expenseTotal,
-    netProfit: grossProfit - expenseTotal,
+    ads: adTotal,
+    netProfit,
     purchases: purchaseTotal,
     margin: revenue > 0 ? grossProfit / revenue : 0,
+    netMargin: revenue > 0 ? netProfit / revenue : 0,
+    roas: adTotal > 0 ? revenue / adTotal : null,
+    costPerOrder: adTotal > 0 && sales.length > 0 ? adTotal / sales.length : null,
     salesCount: sales.length,
     itemsCount,
     averageBasket: sales.length > 0 ? revenue / sales.length : 0,
@@ -267,6 +287,7 @@ export function buildSeries(
   sales: SaleFact[],
   expenses: CostFact[],
   range: DateRange,
+  ads: CostFact[] = [],
 ): SeriesPoint[] {
   // For `max`, fall back to the extent of the data INCLUDING expense-only days,
   // or a month with costs and no sales is cropped out of its own loss.
@@ -314,7 +335,8 @@ export function buildSeries(
     point.profit += revenue - cost;
   }
 
-  for (const expense of expenses) {
+  // ads are a cost like any other on the chart (the "expenses" line)
+  for (const expense of [...expenses, ...ads]) {
     const point = points.get(bucketOf(expense.day));
     if (!point) continue;
     point.expenses += expense.amount;
@@ -322,4 +344,121 @@ export function buildSeries(
   }
 
   return [...points.values()];
+}
+
+/* ------------------------------------------------------------- advertising */
+
+export interface AdFact {
+  id: string;
+  label: string;
+  platform: string;
+  /** local YYYY-MM-DD, inclusive */
+  from: string;
+  to: string;
+  /** total spend in DA */
+  amount: number;
+}
+
+/**
+ * A campaign's spend spread evenly over its days, one CostFact per day. Any
+ * window then takes exactly its share (3 days of a 10-day 25 000 DA campaign
+ * = 7 500 DA), and the chart shows the cost where it was incurred. Capped at
+ * 731 days, like the database check.
+ */
+export function spreadAdSpend(ads: AdFact[]): CostFact[] {
+  const out: CostFact[] = [];
+  for (const ad of ads) {
+    if (!ad.from || !ad.to || ad.to < ad.from) continue;
+    const days = Math.min(daysBetween(ad.from, ad.to) + 1, 731);
+    const perDay = ad.amount / days;
+    for (let i = 0; i < days; i += 1) {
+      out.push({ id: `${ad.id}:${i}`, day: shiftDays(ad.from, i), label: ad.label, amount: perDay });
+    }
+  }
+  return out;
+}
+
+export interface AdPerformance {
+  id: string;
+  label: string;
+  platform: string;
+  from: string;
+  to: string;
+  spend: number;
+  orders: number;
+  revenue: number;
+  grossProfit: number;
+  /** gross profit of the period's orders minus this campaign's spend */
+  netAfterAds: number;
+  roas: number | null;
+  costPerOrder: number | null;
+}
+
+/**
+ * Each campaign against the orders placed DURING it. Two campaigns running
+ * at the same time both see those orders — the honest answer without
+ * click-level attribution, and the reason the page says "orders in the same
+ * period", not "orders from this ad".
+ */
+export function adPerformance(ads: AdFact[], sales: SaleFact[]): AdPerformance[] {
+  return ads
+    .map((ad) => {
+      const during = sales.filter((s) => s.day >= ad.from && s.day <= ad.to);
+      const t = computeTotals(during, [], []);
+      return {
+        id: ad.id,
+        label: ad.label,
+        platform: ad.platform,
+        from: ad.from,
+        to: ad.to,
+        spend: ad.amount,
+        orders: during.length,
+        revenue: t.revenue,
+        grossProfit: t.grossProfit,
+        netAfterAds: t.grossProfit - ad.amount,
+        roas: ad.amount > 0 ? t.revenue / ad.amount : null,
+        costPerOrder: ad.amount > 0 && during.length > 0 ? ad.amount / during.length : null,
+      };
+    })
+    .sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
+}
+
+/* ------------------------------------------------------------ line costs */
+
+export interface CostedLine {
+  productId: string | null;
+  quantity: number;
+  /** the cost snapshotted on the order line (0 = none was known yet) */
+  unitCost: number;
+  /** coffret / mix contents, per ONE line unit */
+  contents?: { product_id?: string | null; quantity: number }[] | null;
+}
+
+/**
+ * The cost of one unit of an order line. The snapshot taken when the order
+ * was placed wins; when it is 0 (the order came in before any cost was
+ * entered) the line is costed from TODAY's costs — a single box from its own
+ * cost, a coffret offer or a mix from its contents. So entering costs once
+ * makes every past order's profit appear, without rewriting history that was
+ * already right.
+ */
+export function effectiveUnitCost(line: CostedLine, costOf: (productId: string) => number): number {
+  if (line.unitCost > 0) return line.unitCost;
+  if (line.productId) return costOf(line.productId);
+  if (line.contents?.length) {
+    return line.contents.reduce((sum, c) => sum + (c.product_id ? costOf(c.product_id) * (Number(c.quantity) || 0) : 0), 0);
+  }
+  return 0;
+}
+
+/** the database rows as AdFacts, in DA */
+export function adFacts(spends: AdSpend[] | undefined): AdFact[] {
+  return (spends ?? []).map((a) => ({
+    id: a.id,
+    label: a.label,
+    platform: a.platform,
+    from: a.starts_on,
+    to: a.ends_on,
+    amount: Number(a.amount_dzd),
+  }));
 }

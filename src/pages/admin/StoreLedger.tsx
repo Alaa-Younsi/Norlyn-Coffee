@@ -11,6 +11,8 @@ import {
 } from "@/components/admin/LedgerUI";
 import { TrendChart } from "@/components/admin/TrendChart";
 import { ExpensesPanel, PurchasesPanel, SuppliersPanel } from "@/components/admin/LedgerPanels";
+import { AdsPanel, CostCard } from "@/components/admin/FinancePanels";
+import { tri, useTx } from "@/components/admin/pageBuilder/editorI18n";
 import {
   StoreCatalogPanel,
   StoreSalesList,
@@ -18,9 +20,12 @@ import {
 } from "@/components/admin/StorePanels";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { TranslationKey } from "@/i18n/translations";
-import { useExpenses, useStockPurchases } from "@/hooks/useFinance";
+import { useAdSpends, useCostsByOwner, useExpenses, useStockPurchases } from "@/hooks/useFinance";
 import { useStoreProducts, useStoreSales } from "@/hooks/useStoreLedger";
 import {
+  adFacts,
+  effectiveUnitCost,
+  spreadAdSpend,
   buildRange,
   buildSeries,
   byCustomer,
@@ -38,6 +43,8 @@ const TABS: Array<{ value: string; labelKey: TranslationKey }> = [
   { value: "till", labelKey: "admin.fin.tabTill" },
   { value: "sales", labelKey: "admin.fin.tabSales" },
   { value: "catalogue", labelKey: "admin.fin.tabCatalogue" },
+  { value: "costs", labelKey: "admin.fin.tabCosts" },
+  { value: "ads", labelKey: "admin.fin.tabAds" },
   { value: "products", labelKey: "admin.fin.tabProducts" },
   { value: "clients", labelKey: "admin.fin.tabClients" },
   { value: "purchases", labelKey: "admin.fin.tabPurchases" },
@@ -58,6 +65,14 @@ export function AdminStoreLedger() {
   const { data: products } = useStoreProducts();
   const { data: expenses } = useExpenses("store");
   const { data: purchases } = useStockPurchases("store");
+  const { data: adSpends } = useAdSpends("store");
+
+  // today's cost of each shop item (Σ of its sources, kept by the database)
+  const costOf = useMemo(() => {
+    const map = new Map((products ?? []).map((p) => [p.id, Number(p.cost_price)]));
+    return (id: string) => map.get(id) ?? 0;
+  }, [products]);
+  const adDays: CostFact[] = useMemo(() => spreadAdSpend(adFacts(adSpends)), [adSpends]);
 
   const facts: SaleFact[] = useMemo(
     () =>
@@ -74,10 +89,14 @@ export function AdminStoreLedger() {
           itemName: item.name,
           quantity: item.quantity,
           unitPrice: Number(item.unit_price),
-          unitCost: Number(item.unit_cost),
+          // the cost recorded at the till, or today's for sales rung up before costs were entered
+          unitCost: effectiveUnitCost(
+            { productId: item.store_product_id, quantity: item.quantity, unitCost: Number(item.unit_cost) },
+            costOf,
+          ),
         })),
       })),
-    [sales],
+    [sales, costOf],
   );
 
   const expenseFacts: CostFact[] = useMemo(
@@ -111,28 +130,31 @@ export function AdminStoreLedger() {
       sales: pick(facts, range),
       expenses: pick(expenseFacts, range),
       purchases: pick(purchaseFacts, range),
+      ads: pick(adDays, range),
       previous: previous
         ? {
             sales: pick(facts, previous),
             expenses: pick(expenseFacts, previous),
             purchases: pick(purchaseFacts, previous),
+            ads: pick(adDays, previous),
           }
         : null,
     };
-  }, [facts, expenseFacts, purchaseFacts, range]);
+  }, [facts, expenseFacts, purchaseFacts, adDays, range]);
 
-  const totals = computeTotals(windowed.sales, windowed.expenses, windowed.purchases);
+  const totals = computeTotals(windowed.sales, windowed.expenses, windowed.purchases, windowed.ads);
   const previousTotals = windowed.previous
     ? computeTotals(
         windowed.previous.sales,
         windowed.previous.expenses,
         windowed.previous.purchases,
+        windowed.previous.ads,
       )
     : null;
 
   const series = useMemo(
-    () => buildSeries(windowed.sales, windowed.expenses, range),
-    [windowed.sales, windowed.expenses, range],
+    () => buildSeries(windowed.sales, windowed.expenses, range, windowed.ads),
+    [windowed.sales, windowed.expenses, windowed.ads, range],
   );
 
   const productRows = useMemo(() => byProduct(windowed.sales), [windowed.sales]);
@@ -193,6 +215,8 @@ export function AdminStoreLedger() {
         {tab === "till" && <StoreSalesPanel />}
         {tab === "sales" && <StoreSalesList range={range} />}
         {tab === "catalogue" && <StoreCatalogPanel />}
+        {tab === "costs" && <StoreCostsTab />}
+        {tab === "ads" && <AdsPanel scope="store" sales={facts} />}
         {tab === "products" && (
           <Panel className="overflow-hidden">
             <ProductBreakdown rows={productRows} />
@@ -209,6 +233,45 @@ export function AdminStoreLedger() {
         {tab === "expenses" && <ExpensesPanel scope="store" range={range} />}
         {tab === "suppliers" && <SuppliersPanel />}
       </div>
+    </div>
+  );
+}
+
+/** The shop's items with their cost sources — the twin of the website's tab. */
+function StoreCostsTab() {
+  const tx = useTx();
+  const { data: products } = useStoreProducts();
+  const byOwner = useCostsByOwner("store");
+  const items = (products ?? []).filter((p) => p.kind === "product");
+  return (
+    <div>
+      <p className="max-w-3xl text-xs text-muted">
+        {tx(
+          tri(
+            "Les sources de coût de chaque article du magasin. Le total devient le prix d'achat de l'article et sert à chaque vente. Complètement séparé des coûts du site.",
+            "The cost sources of each shop item. The total becomes the item's buy price and is used for every sale. Completely separate from the website's costs.",
+            "مصادر تكلفة كل منتج في المحل. يصبح المجموع سعر شراء المنتج ويُستعمل لكل بيع. منفصل تماماً عن تكاليف الموقع.",
+          ),
+        )}
+      </p>
+      {items.length === 0 ? (
+        <Panel className="mt-4 p-6 text-sm text-muted">
+          {tx(tri("Ajoutez d'abord des articles dans l'onglet Catalogue.", "Add items in the Catalogue tab first.", "أضف المنتجات أولاً في تبويب الكتالوج."))}
+        </Panel>
+      ) : (
+        <div className="mt-4 space-y-2">
+          {items.map((p) => (
+            <CostCard
+              key={p.id}
+              scope="store"
+              ownerId={p.id}
+              name={p.name}
+              sellPrice={Number(p.price)}
+              components={byOwner.get(p.id) ?? []}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -6,7 +6,8 @@ import { Panel } from "@/components/ui/Panel";
 import { Price } from "@/components/ui/Price";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { TranslationKey } from "@/i18n/translations";
-import { useSuppliers } from "@/hooks/useFinance";
+import { useCostsByOwner, useSuppliers } from "@/hooks/useFinance";
+import { tri, useTx } from "@/components/admin/pageBuilder/editorI18n";
 import {
   storeSaleErrorKey,
   useCreateStoreSale,
@@ -73,6 +74,9 @@ export function StoreCatalogPanel() {
   const saveProduct = useSaveStoreProduct();
   const deleteProduct = useDeleteStoreProduct();
   const [draft, setDraft] = useState<CatalogDraft | null>(null);
+  const tx = useTx();
+  const costSources = useCostsByOwner("store");
+  const sourced = Boolean(draft?.id && (costSources.get(draft.id) ?? []).length > 0);
 
   const isService = draft?.kind === "service";
 
@@ -101,7 +105,8 @@ export function StoreCatalogPanel() {
                   sku: draft.sku.trim() || null,
                   category: draft.category.trim() || null,
                   // a service books no phantom cost and holds no stock
-                  cost_price: isService ? 0 : Number(draft.cost_price) || 0,
+                  // sourced items: the database keeps the total, the form must not overwrite it
+                  ...(sourced ? {} : { cost_price: isService ? 0 : Number(draft.cost_price) || 0 }),
                   stock: isService ? 0 : Number(draft.stock) || 0,
                   price: Number(draft.price) || 0,
                   supplier_id: draft.supplier_id || null,
@@ -160,12 +165,17 @@ export function StoreCatalogPanel() {
             </FieldWrapper>
             {!isService && (
               <>
-                <FieldWrapper label={t("admin.store.buyPrice")}>
+                <FieldWrapper
+                  label={t("admin.store.buyPrice")}
+                  hint={sourced ? tx(tri("Calculé depuis ses sources (onglet Coûts produits).", "Calculated from its sources (Product costs tab).", "محسوب من مصادره (تبويب تكاليف المنتجات).")) : undefined}
+                >
                   <Input
                     type="number"
                     min={0}
                     step="0.01"
                     value={draft.cost_price}
+                    readOnly={sourced}
+                    className={sourced ? "opacity-60" : undefined}
                     onChange={(e) => setDraft({ ...draft, cost_price: Number(e.target.value) })}
                   />
                 </FieldWrapper>

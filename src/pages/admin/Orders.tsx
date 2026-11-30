@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Download, RefreshCw, Search, Send, Trash2, Truck } from "lucide-react";
+import { ChevronDown, Download, RefreshCw, Search, Send, Trash2, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Price } from "@/components/ui/Price";
 import { Select } from "@/components/ui/Field";
 import { DeleteAllOrdersModal } from "@/components/admin/DeleteAllOrdersModal";
+import { tri, useTx } from "@/components/admin/pageBuilder/editorI18n";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminProfile } from "@/hooks/useAdminProfile";
 import { StatusBadge } from "./components/StatusBadge";
 import { ordersQueryOptions, ORDERS_LIMIT, useUpdateOrderStatus } from "@/hooks/useOrders";
 import { useCarrierStatusLabel, useSendToCarrier, useShipParcels, useSyncParcels } from "@/hooks/useCarrier";
@@ -45,6 +48,12 @@ export function AdminOrders() {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Record<OrderStatus, boolean>>(DEFAULT_OPEN);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const tx = useTx();
+  // deleting orders is the owner's alone — the database enforces it too
+  // (0039: delete policy = is_owner()); workers never see these controls
+  const { session } = useAuth();
+  const { isOwner } = useAdminProfile(session?.user.id);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   // Board-rail filter: null = every non-empty section shows, one status =
   // only that section shows (forced open, even if it turns out empty — the
   // tap still needs to give feedback).
@@ -130,8 +139,85 @@ export function AdminOrders() {
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["orders-ledger"] });
       setConfirmDelete(false);
+      setPicked(new Set());
     },
   });
+
+  // the selection keeps only orders still on the page (deleted / filtered-out
+  // ids drop out by derivation, not by an effect)
+  const visibleIds = useMemo(() => new Set(STATUSES.flatMap((st) => byStatus[st].map((o) => o.id))), [byStatus]);
+  const selectedIds = useMemo(() => [...picked].filter((id) => visibleIds.has(id)), [picked, visibleIds]);
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleMany = (ids: string[], on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+
+  const deleteSelected = useMutation({
+    mutationFn: async (ids: string[]) => {
+      // in batches (the id list travels in the URL); `.select` returns what was
+      // REALLY deleted — RLS refuses silently (0 rows), never with an error
+      let deleted = 0;
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100);
+        const { data, error } = await supabase.from("orders").delete().in("id", chunk).select("id");
+        if (error) throw error;
+        deleted += data?.length ?? 0;
+      }
+      if (deleted < ids.length) throw new Error("ERR_FORBIDDEN");
+      return deleted;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["orders-ledger"] });
+      setPicked(new Set());
+    },
+  });
+
+  const confirmDeleteSelected = () => {
+    const ids = selectedIds;
+    if (ids.length === 0) return;
+    const sentToCarrier = STATUSES.flatMap((st) => byStatus[st]).filter((o) => ids.includes(o.id) && o.tracking).length;
+    const message = [
+      tx(
+        tri(
+          `Supprimer définitivement ${ids.length} commande(s) ? Cette action est irréversible.`,
+          `Permanently delete ${ids.length} order(s)? This cannot be undone.`,
+          `حذف ${ids.length} طلب(ات) نهائياً؟ لا يمكن التراجع.`,
+        ),
+      ),
+      tx(
+        tri(
+          "Le stock des commandes en attente ou confirmées est remis en rayon.",
+          "Stock from pending or confirmed orders goes back on the shelf.",
+          "يُعاد مخزون الطلبات المعلّقة أو المؤكدة.",
+        ),
+      ),
+      sentToCarrier > 0
+        ? tx(
+            tri(
+              `⚠ ${sentToCarrier} déjà envoyée(s) à ECOTRACK : annulez aussi le colis chez eux.`,
+              `⚠ ${sentToCarrier} already sent to ECOTRACK: cancel the parcel there too.`,
+              `⚠ ${sentToCarrier} أُرسلت إلى ECOTRACK: ألغِ الطرد لديهم أيضاً.`,
+            ),
+          )
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (confirm(message)) deleteSelected.mutate(ids);
+  };
 
   return (
     <div>
@@ -184,19 +270,21 @@ export function AdminOrders() {
             <Download size={15} />
             {t("admin.orders.export")}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setConfirmDelete(true)}
-            disabled={totalUnfiltered === 0}
-          >
-            <Trash2 size={15} />
-            {t("admin.orders.deleteAll")}
-          </Button>
+          {isOwner && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirmDelete(true)}
+              disabled={totalUnfiltered === 0}
+            >
+              <Trash2 size={15} />
+              {t("admin.orders.deleteAll")}
+            </Button>
+          )}
         </div>
       </div>
 
-      {confirmDelete && (
+      {confirmDelete && isOwner && (
         <DeleteAllOrdersModal
           count={totalUnfiltered}
           deleting={deleteAll.isPending}
@@ -263,9 +351,23 @@ export function AdminOrders() {
           // always render the section, even empty, so the tap gives feedback.
           if (!isFiltered && rows.length === 0 && !anyLoading) return null;
           const isOpen = isFiltered ? true : open[status];
+          const sectionIds = rows.map((o) => o.id);
+          const sectionPicked = sectionIds.filter((id) => picked.has(id)).length;
+          const allPicked = sectionIds.length > 0 && sectionPicked === sectionIds.length;
           return (
             <Panel key={status} className="overflow-hidden">
               <div className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4">
+                {isOwner && isOpen && rows.length > 0 && (
+                  <input
+                    type="checkbox"
+                    checked={allPicked}
+                    ref={(el) => {
+                      if (el) el.indeterminate = sectionPicked > 0 && !allPicked;
+                    }}
+                    onChange={(e) => toggleMany(sectionIds, e.target.checked)}
+                    aria-label={tx(tri("Tout sélectionner dans cette section", "Select all in this section", "تحديد الكل في هذا القسم"))}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setOpen((prev) => ({ ...prev, [status]: !prev[status] }))}
@@ -310,11 +412,25 @@ export function AdminOrders() {
                           360px drags the whole admin page sideways. */}
                       <div className="grid gap-3 p-4 sm:hidden">
                         {rows.map((order) => (
-                          <div key={order.id} className="rounded-xl border border-line bg-panel-2/40 p-4">
+                          <div
+                            key={order.id}
+                            className={cn(
+                              "rounded-xl border bg-panel-2/40 p-4",
+                              picked.has(order.id) ? "border-brand/70 ring-1 ring-brand/30" : "border-line",
+                            )}
+                          >
                             <div className="flex items-center justify-between gap-2">
+                              {isOwner && (
+                                <input
+                                  type="checkbox"
+                                  checked={picked.has(order.id)}
+                                  onChange={() => toggle(order.id)}
+                                  aria-label={`${tx(tri("Sélectionner", "Select", "تحديد"))} ${order.order_number}`}
+                                />
+                              )}
                               <Link
                                 to={`/admin/orders/${order.id}`}
-                                className="font-medium text-brand hover:underline"
+                                className="min-w-0 flex-1 truncate font-medium text-brand hover:underline"
                                 dir="ltr"
                               >
                                 {order.order_number}
@@ -343,6 +459,7 @@ export function AdminOrders() {
                         <table className="min-w-[700px] w-full whitespace-nowrap text-sm">
                           <thead>
                             <tr className="border-b border-line text-xs uppercase tracking-wider text-muted">
+                              {isOwner && <th className="w-10 py-3 ps-5" aria-hidden />}
                               <th className="px-5 py-3 text-start">N°</th>
                               <th className="px-5 py-3 text-start">{t("admin.orders.customer")}</th>
                               <th className="px-5 py-3 text-start">{t("admin.orders.phone")}</th>
@@ -354,7 +471,23 @@ export function AdminOrders() {
                           </thead>
                           <tbody>
                             {rows.map((order) => (
-                              <tr key={order.id} className="border-b border-line/60 last:border-0 hover:bg-panel-2/50">
+                              <tr
+                                key={order.id}
+                                className={cn(
+                                  "border-b border-line/60 last:border-0 hover:bg-panel-2/50",
+                                  picked.has(order.id) && "bg-brand/8",
+                                )}
+                              >
+                                {isOwner && (
+                                  <td className="w-10 py-3 ps-5">
+                                    <input
+                                      type="checkbox"
+                                      checked={picked.has(order.id)}
+                                      onChange={() => toggle(order.id)}
+                                      aria-label={`${tx(tri("Sélectionner", "Select", "تحديد"))} ${order.order_number}`}
+                                    />
+                                  </td>
+                                )}
                                 <td className="px-5 py-3">
                                   <Link
                                     to={`/admin/orders/${order.id}`}
@@ -394,6 +527,26 @@ export function AdminOrders() {
           );
         })}
       </div>
+
+      {isOwner && selectedIds.length > 0 && (
+        <div className="sticky bottom-4 z-20 mt-6 flex justify-center">
+          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-brand/40 bg-panel px-4 py-2.5 shadow-[0_20px_50px_-12px_rgb(0_0_0/0.8)] sm:gap-3 sm:rounded-full sm:px-5">
+            <span className="text-sm font-semibold">
+              <span dir="ltr">{selectedIds.length}</span> {tx(tri("sélectionnée(s)", "selected", "محدد"))}
+            </span>
+            <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
+              <X size={15} />
+              {tx(tri("Désélectionner", "Clear", "إلغاء التحديد"))}
+            </Button>
+            <Button size="sm" variant="danger" disabled={deleteSelected.isPending} onClick={confirmDeleteSelected}>
+              <Trash2 size={15} />
+              {deleteSelected.isPending
+                ? t("admin.orders.deleting")
+                : tx(tri("Supprimer la sélection", "Delete selected", "حذف المحدد"))}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

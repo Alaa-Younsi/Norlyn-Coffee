@@ -19,7 +19,10 @@ const REQUIRED = {
   // PageView and small events go out as an <img>
   "img-src": ["https://*.facebook.com"],
   // fetch / beacon transport
-  "connect-src": ["https://*.facebook.com", "https://*.facebook.net"],
+  // + Meta's hosted "Conversions API with Meta" relays (Cloud Run / AWS
+  // hosts with generated names), which fbevents.js posts to when that option
+  // is on in Events Manager — blocked, the gateway never receives an event
+  "connect-src": ["https://*.facebook.com", "https://*.facebook.net", "https://*.run.app", "https://*.on.aws"],
   // events with parameters (ViewContent, AddToCart, Purchase…) are POSTed
   // through a hidden form into a hidden iframe
   "frame-src": ["https://*.facebook.com"],

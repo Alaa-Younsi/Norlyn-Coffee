@@ -5,7 +5,8 @@ import { FieldWrapper, Input, Select, Textarea } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { TranslationKey } from "@/i18n/translations";
-import { useAllPixelsAdmin, useDeletePixel, useSavePixel } from "@/hooks/useMetaPixels";
+import { useAllPixelsAdmin, useCapiStatus, useDeletePixel, useSavePixel } from "@/hooks/useMetaPixels";
+import { CapiPanel } from "@/components/admin/CapiPanel";
 import { cn } from "@/lib/utils";
 import type { MetaPixel, PixelEventKey, PixelScope } from "@/types/db";
 
@@ -87,6 +88,7 @@ export function AdminPixels() {
   const { t } = useLanguage();
   const { data: pixels, isLoading } = useAllPixelsAdmin();
   const savePixel = useSavePixel();
+  const { data: capi } = useCapiStatus();
   const deletePixel = useDeletePixel();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -327,6 +329,7 @@ export function AdminPixels() {
                 </Button>
               </div>
             </div>
+            <CapiPanel pixelId={pixel.id} status={capi?.get(pixel.id)} />
           </Panel>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import type { MetaPixel, PixelEventKey } from "@/types/db";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 /**
  * Multi-pixel Meta runtime. Two rules shape everything here:
@@ -198,4 +199,56 @@ export function trackEvent(
 
     fbq(...args);
   }
+}
+
+/* ------------------------------------------------------------------------
+   Conversions API (server-side Purchase) — see supabase/functions/order-signal.
+   ------------------------------------------------------------------------ */
+
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const hit = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+}
+
+/**
+ * Keep the ad click id (`fbclid`) as Meta's `_fbc` cookie ourselves: when an
+ * ad blocker stops fbevents.js, nobody else writes it, and it is what lets the
+ * server-side Purchase be credited to the ad that brought the buyer.
+ */
+export function rememberAdClick(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const fbclid = new URLSearchParams(window.location.search).get("fbclid");
+    if (!fbclid || !/^[A-Za-z0-9_\-.]{1,500}$/.test(fbclid)) return;
+    const current = readCookie("_fbc");
+    if (current?.endsWith(`.${fbclid}`)) return;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `_fbc=fb.1.${Date.now()}.${fbclid}; Max-Age=7776000; Path=/; SameSite=Lax${secure}`;
+  } catch {
+    /* cookies blocked: the browser pixel's own data still goes out */
+  }
+}
+
+/**
+ * Ask the server to send the same Purchase through the Conversions API. Only
+ * the order NUMBER and Meta's browser cookies are sent — the server reads the
+ * value, products and customer details from the order itself. Fire-and-forget:
+ * a failure here never touches the shopper's confirmation page.
+ */
+export function sendServerPurchase(pixels: MetaPixel[], orderNumber: string): void {
+  const ids = pixels.filter((p) => p.events?.purchase !== false).map((p) => p.pixel_id);
+  if (ids.length === 0) return;
+  if (!isSupabaseConfigured) return;
+  supabase.functions
+    .invoke("order-signal", {
+      body: {
+        order_number: orderNumber,
+        pixel_ids: ids,
+        fbp: readCookie("_fbp"),
+        fbc: readCookie("_fbc"),
+        event_source_url: window.location.href,
+      },
+    })
+    .catch(() => {});
 }

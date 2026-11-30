@@ -10,9 +10,15 @@ import {
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useActivePixels } from "@/hooks/useMetaPixels";
-import { initPixels, matchPixels, trackEvent } from "@/lib/metaPixel";
+import { initPixels, matchPixels, rememberAdClick, sendServerPurchase, trackEvent } from "@/lib/metaPixel";
 import type { PixelContext, PixelParams } from "@/lib/metaPixel";
-import type { PixelEventKey } from "@/types/db";
+import type { MetaPixel, PixelEventKey } from "@/types/db";
+
+/** browser pixel + (for Purchase) the server-side copy with the same event id */
+function emit(pixels: MetaPixel[], key: PixelEventKey, params?: PixelParams, eventId?: string) {
+  trackEvent(pixels, key, params, eventId);
+  if (key === "purchase" && eventId) sendServerPurchase(pixels, eventId);
+}
 
 interface RouteContext {
   productSlug?: string;
@@ -56,6 +62,11 @@ export function MetaPixelProvider({ children }: { children: ReactNode }) {
     if (active.length > 0) initPixels(active);
   }, [active]);
 
+  // the ad click id, kept even when fbevents.js is blocked (landing page only)
+  useEffect(() => {
+    rememberAdClick();
+  }, []);
+
   // PageView bookkeeping is per (path, pixel id), NOT per path: a product page
   // registers its slug one render after it mounts, which widens the matched
   // set. A plain "already sent for this path" flag either double-fires the
@@ -91,7 +102,7 @@ export function MetaPixelProvider({ children }: { children: ReactNode }) {
         if (pixelsLoading && !isAdmin && waiting.current.length < 20) waiting.current.push({ key, params, eventId });
         return;
       }
-      trackEvent(active, key, params, eventId);
+      emit(active, key, params, eventId);
     },
     [active, pixelsLoading, isAdmin],
   );
@@ -101,7 +112,7 @@ export function MetaPixelProvider({ children }: { children: ReactNode }) {
     if (active.length === 0 || waiting.current.length === 0) return;
     const queued = waiting.current;
     waiting.current = [];
-    for (const e of queued) trackEvent(active, e.key, e.params, e.eventId);
+    for (const e of queued) emit(active, e.key, e.params, e.eventId);
   }, [active]);
 
   // Routes call this from an effect whose deps are recreated each render —

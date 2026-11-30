@@ -71,3 +71,41 @@ export function useDeletePixel() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["meta-pixels"] }),
   });
 }
+
+/** Conversions API: whether each pixel has a token (never the token) + its last sends */
+export interface CapiStatus {
+  pixel: string;
+  has_token: boolean;
+  token_updated_at: string | null;
+  sent_24h: number;
+  failed_24h: number;
+  last_sent_at: string | null;
+  last_ok: boolean | null;
+  last_detail: string | null;
+}
+
+export function useCapiStatus() {
+  return useQuery({
+    queryKey: ["meta-pixels", "capi"],
+    retry: 0,
+    refetchInterval: 60_000,
+    queryFn: async (): Promise<Map<string, CapiStatus>> => {
+      const { data, error } = await supabase.rpc("meta_capi_status");
+      // migration 0038 not run yet: show every pixel as "not connected"
+      if (error) return new Map();
+      return new Map(((data ?? []) as CapiStatus[]).map((row) => [row.pixel, row]));
+    },
+  });
+}
+
+export function useSetCapiToken() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // an empty token removes it
+    mutationFn: async ({ pixel, token }: { pixel: string; token: string }) => {
+      const { error } = await supabase.rpc("set_meta_capi_token", { p_pixel: pixel, p_token: token });
+      if (error) throw error;
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["meta-pixels", "capi"] }),
+  });
+}

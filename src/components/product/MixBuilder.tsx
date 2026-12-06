@@ -37,6 +37,7 @@ export function MixBuilder({ mix, catalogue, focus }: { mix: MixOffer; catalogue
   }, [catalogue, mix.product_ids]);
   const order = products.map((p) => p.id);
 
+  const single = sizes.length === 1;
   const initialSize = (sizes.find((s) => s.highlight) ?? sizes[0])?.n ?? 0;
   const [n, setN] = useState(initialSize);
   const [counts, setCounts] = useState<MixCounts>(() => ({ [focus.id]: initialSize }));
@@ -119,8 +120,13 @@ export function MixBuilder({ mix, catalogue, focus }: { mix: MixOffer; catalogue
 
       {/* 1. the size */}
       <div>
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">{t("mix.step1")}</p>
-        <div role="radiogroup" aria-label={t("mix.step1")} className="grid grid-cols-3 gap-2.5">
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">{t(single ? "mix.step1One" : "mix.step1")}</p>
+        {/* one size (e.g. the 50-capsule boxes: 3 boxes only) = one card, not a third of a row */}
+        <div
+          role="radiogroup"
+          aria-label={t(single ? "mix.step1One" : "mix.step1")}
+          className={cn("grid gap-2.5", single ? "grid-cols-1 sm:max-w-[15rem]" : "grid-cols-3")}
+        >
           {sizes.map((s) => {
             const active = s.n === n;
             const saving = mixSaving(sizes, s);

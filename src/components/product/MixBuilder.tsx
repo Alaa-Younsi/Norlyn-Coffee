@@ -125,7 +125,10 @@ export function MixBuilder({ mix, catalogue, focus }: { mix: MixOffer; catalogue
         <div
           role="radiogroup"
           aria-label={t(single ? "mix.step1One" : "mix.step1")}
-          className={cn("grid gap-2.5", single ? "grid-cols-1 sm:max-w-[15rem]" : "grid-cols-3")}
+          className={cn(
+            "grid gap-2.5",
+            single ? "grid-cols-1 sm:max-w-[15rem]" : sizes.length === 2 ? "grid-cols-2 sm:max-w-[31rem]" : "grid-cols-3",
+          )}
         >
           {sizes.map((s) => {
             const active = s.n === n;

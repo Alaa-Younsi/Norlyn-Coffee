@@ -19,7 +19,8 @@ export function AdminProducts() {
       const { data, error } = await supabase
         .from("products")
         .select("*, product_images(*)")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .order("sort_order", { referencedTable: "product_images", ascending: true });
       if (error) throw error;
       return data as Product[];
     },

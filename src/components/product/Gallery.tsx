@@ -70,7 +70,7 @@ export function Gallery({
   const shift = reduced ? 0 : 60;
 
   return (
-    <div className={className}>
+    <div className={cn("min-w-0", className)}>
       <div
         data-tilt="5"
         className="group/gal relative aspect-square overflow-hidden rounded-[2.25rem] bg-panel-2/50 lg:aspect-auto lg:h-[calc(100svh-12.5rem)]"

@@ -229,7 +229,7 @@ export function Product() {
 
       <div className="relative mx-auto max-w-7xl px-6">
 
-        <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
           {/* ------------------------------------------------ the stage */}
           {/* sticky on desktop: the capsule stays in view while the details scroll */}
           <div ref={stageRef} className="lg:sticky lg:top-24 lg:self-start [perspective:1400px]">

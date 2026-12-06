@@ -36,7 +36,8 @@ export function useProducts(filters: ProductFilters = {}) {
         .from("products")
         .select("*, product_images(*)")
         .eq("status", "active")
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: true })
+        .order("sort_order", { referencedTable: "product_images", ascending: true });
       if (categoryId) query = query.eq("category_id", categoryId);
       if (featuredOnly) query = query.eq("featured", true);
       if (search) {
@@ -75,6 +76,7 @@ export function productQueryOptions(slug: string | undefined) {
         .select("*, product_images(*)")
         .eq("slug", slug as string)
         .eq("status", "active")
+        .order("sort_order", { referencedTable: "product_images", ascending: true })
         .maybeSingle();
       if (error) throw error;
       return data as Product | null;

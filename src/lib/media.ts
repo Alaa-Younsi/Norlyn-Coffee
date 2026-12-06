@@ -14,6 +14,8 @@
  *     pixels under a bigger promise.
  */
 
+import { RENDITIONS } from "@/lib/image";
+
 export type MediaKind = "product" | "pack" | "photo" | "mascot";
 
 /** must mirror SIZES in scripts/optimize-images.mjs */
@@ -67,26 +69,33 @@ export function mediaSrcSet(media: Media): string | undefined {
 
 /**
  * srcSet for a URL that came from the DATABASE rather than this registry.
- * Local seed paths follow the `-lg.webp` contract and have smaller siblings;
- * anything uploaded to Supabase Storage is a single file, so it gets nothing.
+ * Two kinds of URL carry smaller siblings, both named `…-lg.webp`:
+ *   - the seeded `/images/…` files (lg = 1000 px wide)
+ *   - admin uploads since Dec 2026 (lib/upload.ts `storeImage`, lg = 1400 px)
+ * Anything else (older single-file uploads, pasted links) gets no srcSet.
  */
 export function dbSrcSet(url: string | null | undefined): string | undefined {
-  if (!isLocalRendition(url)) return undefined;
+  if (!isRendition(url)) return undefined;
   const base = url.slice(0, -"-lg.webp".length);
-  return `${base}-sm.webp 360w, ${base}-md.webp 640w, ${url} 1000w`;
+  const lg = isUploadedRendition(url) ? RENDITIONS.lg : 1000;
+  return `${base}-sm.webp ${RENDITIONS.sm}w, ${base}-md.webp ${RENDITIONS.md}w, ${url} ${lg}w`;
 }
 
 /**
  * One smaller rendition of a database URL — for thumbnails and dense grids,
- * where a srcSet would be overkill. Storage uploads come back unchanged.
+ * where a srcSet would be overkill. Single-file URLs come back unchanged.
  */
 export function dbSize(url: string | null | undefined, size: "sm" | "md"): string {
-  if (!isLocalRendition(url)) return url ?? "";
+  if (!isRendition(url)) return url ?? "";
   return `${url.slice(0, -"-lg.webp".length)}-${size}.webp`;
 }
 
-function isLocalRendition(url: string | null | undefined): url is string {
-  return !!url && url.startsWith("/images/") && url.endsWith("-lg.webp");
+function isUploadedRendition(url: string): boolean {
+  return url.includes("/storage/v1/object/public/product-images/") && url.endsWith("-lg.webp");
+}
+
+function isRendition(url: string | null | undefined): url is string {
+  return !!url && url.endsWith("-lg.webp") && (url.startsWith("/images/") || isUploadedRendition(url));
 }
 
 /* ------------------------------------------------------------------ capsules */

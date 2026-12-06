@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
-import { compressImage } from "@/lib/image";
+import { compressImage, compressImageSet } from "@/lib/image";
+import type { Rendition } from "@/lib/image";
 
 /**
  * Supabase has no free image transformation: whatever lands in the bucket is
@@ -7,18 +8,40 @@ import { compressImage } from "@/lib/image";
  * the default is 1 hour and these paths carry a UUID, so they're immutable.
  */
 const ONE_YEAR = "31536000";
+const BUCKET = "product-images";
 
-export async function uploadImage(file: File, prefix: string): Promise<string> {
+/**
+ * Compress + upload one picture under `prefix/` and return the URL to store.
+ *
+ * Normally that is three files — `<uuid>-lg.webp`, `-md`, `-sm` — and the
+ * returned URL is the `-lg` one; `dbSrcSet` / `dbSize` derive the others from
+ * it, so the database still holds ONE url per image. If the browser can't make
+ * the set (GIF, no WebP encoder), one compressed file goes up instead and the
+ * site simply serves that file everywhere, as before.
+ */
+export async function storeImage(file: File, prefix: string): Promise<string> {
+  const id = crypto.randomUUID();
+  const set = await compressImageSet(file);
+  if (set) {
+    // md/sm first: the -lg url is only handed out once its siblings exist
+    for (const key of ["sm", "md", "lg"] as Rendition[]) {
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(`${prefix}/${id}-${key}.webp`, set[key], { cacheControl: ONE_YEAR, contentType: "image/webp" });
+      if (error) throw error;
+    }
+    return supabase.storage.from(BUCKET).getPublicUrl(`${prefix}/${id}-lg.webp`).data.publicUrl;
+  }
   const blob = await compressImage(file);
   const ext = blob.type === "image/webp" ? "webp" : (file.name.split(".").pop() ?? "jpg");
-  const path = `${prefix}/${crypto.randomUUID()}.${ext}`;
-
-  const { error } = await supabase.storage
-    .from("product-images")
-    .upload(path, blob, { cacheControl: ONE_YEAR, contentType: blob.type });
+  const path = `${prefix}/${id}.${ext}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { cacheControl: ONE_YEAR, contentType: blob.type });
   if (error) throw error;
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
 
-  return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+export async function uploadImage(file: File, prefix: string): Promise<string> {
+  return storeImage(file, prefix);
 }
 
 /**
@@ -35,9 +58,13 @@ export async function uploadImage(file: File, prefix: string): Promise<string> {
  * the object went, for callers that want to know.
  */
 export async function deleteUploadedImage(publicUrl: string): Promise<boolean> {
-  const path = storagePathFromPublicUrl(publicUrl, "product-images");
+  const path = storagePathFromPublicUrl(publicUrl, BUCKET);
   if (!path) return false;
-  const { error } = await supabase.storage.from("product-images").remove([path]);
+  // a rendition set goes as a whole: -lg, -md and -sm
+  const paths = path.endsWith("-lg.webp")
+    ? (["lg", "md", "sm"] as Rendition[]).map((k) => `${path.slice(0, -"-lg.webp".length)}-${k}.webp`)
+    : [path];
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
   return !error;
 }
 

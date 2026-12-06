@@ -102,7 +102,8 @@ export function useCatalogue(includeDrafts = false) {
       let query = supabase
         .from("products")
         .select("*, product_images(*)")
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: true })
+        .order("sort_order", { referencedTable: "product_images", ascending: true });
       if (!includeDrafts) query = query.eq("status", "active");
       const { data, error } = await query;
       if (error) throw error;

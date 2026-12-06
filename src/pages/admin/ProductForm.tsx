@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, Star, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FieldWrapper, Input, Select, Textarea } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
@@ -11,9 +11,9 @@ import { adminToast } from "@/lib/adminToast";
 import { useCategories } from "@/hooks/useCategories";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { supabase } from "@/lib/supabase";
-import { compressImage } from "@/lib/image";
-import { deleteUploadedImage } from "@/lib/upload";
+import { deleteUploadedImage, storeImage } from "@/lib/upload";
 import { invalidateProduct } from "@/lib/queryCache";
+import { dbSize } from "@/lib/media";
 import { cn, slugify } from "@/lib/utils";
 import { intensityLevels, parseIntensityLevels } from "@/lib/intensity";
 import type { Lang, Product, ProductImage, ProductStatus } from "@/types/db";
@@ -116,25 +116,17 @@ async function uniqueSlug(nameFr: string, excludeId?: string): Promise<string> {
   return `${base}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-/** Compress + upload one file to the product's folder and insert its row. */
+/** Compress + upload one file (lg/md/sm renditions) to the product's folder and insert its row. */
 async function uploadProductImage(
   productId: string,
   file: File,
   sortOrder: number,
   alt: string,
 ): Promise<ProductImage> {
-  const blob = await compressImage(file);
-  const ext = blob.type === "image/webp" ? "webp" : (file.name.split(".").pop() ?? "jpg");
-  const path = `${productId}/${crypto.randomUUID()}.${ext}`;
-  const { error: upError } = await supabase.storage
-    // path contains a UUID → immutable; Supabase's default cache is only 1h
-    .from("product-images")
-    .upload(path, blob, { cacheControl: "31536000", contentType: blob.type });
-  if (upError) throw upError;
-  const { data: pub } = supabase.storage.from("product-images").getPublicUrl(path);
+  const url = await storeImage(file, productId);
   const { data: row, error: insError } = await supabase
     .from("product_images")
-    .insert({ product_id: productId, url: pub.publicUrl, alt, sort_order: sortOrder })
+    .insert({ product_id: productId, url, alt, sort_order: sortOrder })
     .select()
     .single();
   if (insError) throw insError;
@@ -154,6 +146,7 @@ export function ProductForm() {
         .from("products")
         .select("*, product_images(*)")
         .eq("id", id as string)
+        .order("sort_order", { referencedTable: "product_images", ascending: true })
         .maybeSingle();
       if (error) throw error;
       return data as Product | null;
@@ -290,6 +283,39 @@ function ProductFormInner({
     setImages((prev) => prev.filter((i) => i.id !== image.id));
     invalidate();
   };
+
+  // the main image = sort_order 0 (every "first image" on the site reads it)
+  const [reordering, setReordering] = useState(false);
+  const setMainImage = async (image: ProductImage) => {
+    const next = [image, ...images.filter((i) => i.id !== image.id)];
+    setReordering(true);
+    setError(null);
+    try {
+      for (const [i, img] of next.entries()) {
+        if (img.sort_order === i) continue;
+        // `.select` because RLS refuses an update silently (0 rows), not with an error
+        const { data, error: upError } = await supabase
+          .from("product_images")
+          .update({ sort_order: i })
+          .eq("id", img.id)
+          .select("id");
+        if (upError) throw upError;
+        if (!data?.length) throw new Error("ERR_FORBIDDEN");
+      }
+      setImages(next.map((img, i) => ({ ...img, sort_order: i })));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      adminToast.error("admin.toast.saveError");
+    } finally {
+      setReordering(false);
+      invalidate();
+    }
+  };
+  const setMainPending = (key: string) =>
+    setPending((prev) => {
+      const target = prev.find((p) => p.key === key);
+      return target ? [target, ...prev.filter((p) => p.key !== key)] : prev;
+    });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -563,45 +589,26 @@ function ProductFormInner({
         <Panel className="p-6">
           <h2 className="font-display text-xl">{t("admin.form.images")}</h2>
           <div className="mt-4 flex flex-wrap gap-3">
-            {images.map((image) => (
-              <div key={image.id} className="group relative">
-                <img
-                  src={image.url}
-                  alt=""
-                  width={96}
-                  height={96}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-24 w-24 rounded-xl border border-line object-contain"
-                />
-                <button
-                  type="button"
-                  onClick={() => void removeImage(image)}
-                  className="absolute -top-2 -end-2 rounded-full bg-red-600 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
-                  aria-label={t("common.delete")}
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
+            {images.map((image, index) => (
+              <ImageTile
+                key={image.id}
+                src={dbSize(image.url, "sm")}
+                main={index === 0}
+                busy={reordering}
+                onMain={() => void setMainImage(image)}
+                onDelete={() => void removeImage(image)}
+              />
             ))}
-            {pending.map((item) => (
-              <div key={item.key} className="group relative">
-                <img
-                  src={item.previewUrl}
-                  alt=""
-                  width={96}
-                  height={96}
-                  className="h-24 w-24 rounded-xl border border-dashed border-brand/50 object-contain opacity-80"
-                />
-                <button
-                  type="button"
-                  onClick={() => removePending(item.key)}
-                  className="absolute -top-2 -end-2 rounded-full bg-red-600 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
-                  aria-label={t("common.delete")}
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
+            {pending.map((item, index) => (
+              <ImageTile
+                key={item.key}
+                src={item.previewUrl}
+                pending
+                main={images.length === 0 && index === 0}
+                busy={false}
+                onMain={() => setMainPending(item.key)}
+                onDelete={() => removePending(item.key)}
+              />
             ))}
             <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-muted hover:border-brand hover:text-brand">
               <Upload size={18} />
@@ -618,8 +625,9 @@ function ProductFormInner({
               />
             </label>
           </div>
+          <p className="mt-3 text-xs text-muted">{t("admin.form.imagesMainHint")}</p>
           {isNew && (
-            <p className="mt-3 text-xs text-muted">{t("admin.form.imagesPendingHint")}</p>
+            <p className="mt-1 text-xs text-muted">{t("admin.form.imagesPendingHint")}</p>
           )}
         </Panel>
 
@@ -634,4 +642,64 @@ function ProductFormInner({
 
 function capitalize<S extends string>(s: S): Capitalize<S> {
   return (s.charAt(0).toUpperCase() + s.slice(1)) as Capitalize<S>;
+}
+
+/** One photo in the form: the main one wears a badge, the others a star to promote them. */
+function ImageTile({
+  src,
+  main,
+  pending = false,
+  busy,
+  onMain,
+  onDelete,
+}: {
+  src: string;
+  main: boolean;
+  pending?: boolean;
+  busy: boolean;
+  onMain: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useLanguage();
+  return (
+    <div className="group relative">
+      <img
+        src={src}
+        alt=""
+        width={96}
+        height={96}
+        loading="lazy"
+        decoding="async"
+        className={cn(
+          "h-24 w-24 rounded-xl border bg-panel-2/40 object-contain",
+          main ? "border-brand ring-2 ring-brand/40" : pending ? "border-dashed border-brand/50 opacity-80" : "border-line",
+        )}
+      />
+      {main ? (
+        <span className="absolute inset-x-1 bottom-1 rounded-md bg-brand py-0.5 text-center text-[0.68rem] font-semibold text-cream">
+          {t("admin.form.mainImage")}
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={onMain}
+          disabled={busy}
+          title={t("admin.form.setMain")}
+          aria-label={t("admin.form.setMain")}
+          className="absolute bottom-1 start-1 cursor-pointer rounded-full bg-black/65 p-1.5 text-cream transition-colors hover:bg-brand disabled:cursor-wait disabled:opacity-50"
+        >
+          <Star size={13} />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onDelete}
+        // always visible on touch screens (no hover there), on hover otherwise
+        className="absolute -top-2 -end-2 cursor-pointer rounded-full bg-red-600 p-1 text-white transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+        aria-label={t("common.delete")}
+      >
+        <Trash2 size={12} />
+      </button>
+    </div>
+  );
 }

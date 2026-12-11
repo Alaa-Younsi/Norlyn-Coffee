@@ -165,7 +165,13 @@ async function sendEmail(to: string, subject: string, text: string): Promise<voi
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from, to, subject, text }),
   });
-  if (!res.ok) throw new Error(`resend ${res.status}`);
+  if (!res.ok) {
+    // e.g. 403 "The norlyncoffee.com domain is not verified" — shows in
+    // Supabase → Edge Functions → notify → Logs instead of failing silently
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    console.error(`resend ${res.status} from=${from}: ${detail}`);
+    throw new Error(`resend ${res.status}`);
+  }
 }
 
 async function sendWhatsApp(phone: string, apikey: string, text: string): Promise<void> {
@@ -173,5 +179,8 @@ async function sendWhatsApp(phone: string, apikey: string, text: string): Promis
     `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}` +
     `&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(apikey)}`;
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`callmebot ${res.status}`);
+  if (!res.ok) {
+    console.error(`callmebot ${res.status}`);
+    throw new Error(`callmebot ${res.status}`);
+  }
 }

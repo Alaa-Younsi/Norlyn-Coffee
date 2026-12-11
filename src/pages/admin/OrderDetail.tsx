@@ -1,13 +1,17 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Select } from "@/components/ui/Field";
 import { StatusBadge } from "./components/StatusBadge";
 import { CarrierPanel } from "@/components/admin/CarrierPanel";
+import { OrderEditor } from "@/components/admin/OrderEditor";
 import { useOrder, useUpdateOrderStatus } from "@/hooks/useOrders";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { formatDate, formatPrice } from "@/lib/format";
 import { pickLang } from "@/lib/localized";
+import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types/db";
 
 const STATUSES: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
@@ -17,6 +21,7 @@ export function AdminOrderDetail() {
   const { t, lang } = useLanguage();
   const { data: order, isLoading } = useOrder(id);
   const updateStatus = useUpdateOrderStatus();
+  const [editing, setEditing] = useState(false);
 
   if (isLoading) return <p className="text-muted">{t("common.loading")}</p>;
   if (!order) return <p className="text-muted">{t("confirm.notFound")}</p>;
@@ -33,6 +38,13 @@ export function AdminOrderDetail() {
         </h1>
         <StatusBadge status={order.status} />
         <span className="text-sm text-muted">{formatDate(order.created_at, lang)}</span>
+        {/* same rule as admin_edit_order (0040): before shipping, before ECOTRACK */}
+        {!editing && (order.status === "pending" || order.status === "confirmed") && !order.tracking && (
+          <Button variant="outline" size="sm" className="ms-auto inline-flex items-center gap-1.5" onClick={() => setEditing(true)}>
+            <Pencil size={14} />
+            {t("admin.orderEdit.edit")}
+          </Button>
+        )}
       </div>
 
       <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -97,9 +109,11 @@ export function AdminOrderDetail() {
         </Panel>
       </div>
 
+      {editing && <OrderEditor key={order.id} order={order} onClose={() => setEditing(false)} />}
+
       <CarrierPanel order={order} />
 
-      <Panel className="mt-5 p-6">
+      <Panel className={cn("mt-5 p-6", editing && "hidden")}>
         <h2 className="font-display text-xl">{t("admin.orders.items")}</h2>
         <ul className="mt-3 space-y-3">
           {(order.order_items ?? []).map((item) => (
